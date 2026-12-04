@@ -1,0 +1,30 @@
+# Build
+build/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.egg-info/
+.pytest_cache/
+
+# Datos y estado
+data/
+*.db
+*.nexus
+state.txt
+
+# Editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Aether
+.aether/

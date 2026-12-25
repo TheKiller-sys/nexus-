@@ -60,6 +60,27 @@ public:
     /// Historical calibration of the engine.
     [[nodiscard]] double calibration() const;
 
+    /// Number of predictions issued so far. Real counter, not an estimate.
+    [[nodiscard]] std::size_t prediction_count() const noexcept { return lastPredictionId_; }
+
+    /// Counterfactual: what would happen to `query` if `changed` held value
+    /// `newValue` instead of its current one. Returns the delta and the causal
+    /// chain that justifies it. This is simulation over the graph, not
+    /// narration about it.
+    struct Counterfactual {
+        ConceptId changed;
+        double previousValue{0.5};
+        double newValue{0.5};
+        ConceptId query;
+        double baseline{0.5};
+        double counterfactual{0.5};
+        double delta{0.0};
+        std::vector<ConceptId> causalChain;
+        std::string narrative;
+    };
+    [[nodiscard]] Counterfactual what_if(ConceptId changed, double newValue, ConceptId query,
+                                         std::size_t horizon = 3) const;
+
 private:
     [[nodiscard]] double estimate_uncertainty(const std::vector<Inference>& infs) const;
 

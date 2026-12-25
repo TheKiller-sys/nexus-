@@ -49,6 +49,18 @@ inline void fail(const std::string& message, const char* file, int line) {
         if (!(cond)) ::nexustest::fail("CHECK falló: " #cond, __FILE__, __LINE__); \
     } while (false)
 
+/// Like CHECK, but appends a runtime message (e.g. an error string) so the
+/// failure report explains *why* the condition failed instead of only which
+/// condition it was.
+#define CHECK_MSG(cond, msg)                                                    \
+    do {                                                                        \
+        if (!(cond)) {                                                          \
+            ::nexustest::fail("CHECK_MSG falló: " #cond " — " +               \
+                                  std::string(msg),                             \
+                              __FILE__, __LINE__);                              \
+        }                                                                       \
+    } while (false)
+
 #define CHECK_EQ(a, b)                                                          \
     do {                                                                        \
         if (!((a) == (b))) {                                                    \

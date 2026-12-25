@@ -171,4 +171,92 @@ void CognitiveEvolution::evolve() {
     consolidate();
 }
 
+std::optional<CognitiveEvolution::ContradictionNote> CognitiveEvolution::check_conflict(
+    ConceptId subject, ConceptId object) const {
+    const Concept* subj = store_.find(subject);
+    if (!subj) return std::nullopt;
+
+    // Look at what the subject already IS. A conflict is the same subject
+    // asserted to be two different things at once.
+    for (auto rid : store_.out_edges(subject, RelationKind::IsA)) {
+        const Relation* r = store_.find(rid);
+        if (!r) continue;
+        if (r->to() == object) return std::nullopt;  // same claim: no conflict
+        if (r->confidence().value < 0.5) continue;   // weak belief: not a conflict yet
+
+        ContradictionNote note;
+        note.subject = subject;
+        note.previous = r->to();
+        note.incoming = object;
+        const Concept* prev = store_.find(note.previous);
+        const Concept* inc = store_.find(object);
+        note.description = subj->name() + " ya era " + (prev ? prev->name() : "?") +
+                           " y ahora se afirma " + (inc ? inc->name() : "?");
+        return note;
+    }
+    return std::nullopt;
+}
+
+void CognitiveEvolution::resolve_conflict(const ContradictionNote& note) {
+    // Resolution rule: the more recently asserted belief wins, but the old one
+    // is not erased — it is demoted so the contradiction stays auditable.
+    for (auto rid : store_.out_edges(note.subject, RelationKind::IsA)) {
+        Relation* r = store_.find(rid);
+        if (!r) continue;
+        if (r->to() != note.previous) continue;
+        r->confidence().value = std::min(r->confidence().value, 0.35);
+        r->confidence().mass += 1.0;
+    }
+
+    ContradictionNote applied = note;
+    applied.resolution = "kept_incoming";
+    conflicts_.push_back(std::move(applied));
+
+    const Concept* subj = store_.find(note.subject);
+    record("contradicción resuelta: " + (subj ? subj->name() : "?") + " -> " +
+               std::to_string(note.incoming.value()),
+           {note.subject, note.previous, note.incoming}, 0.0, 0.0, "adapt");
+    log_info("evolution", "contradicción resuelta: " + note.description);
+}
+
+void CognitiveEvolution::record_correction(const std::string& input, const std::string& wrong,
+                                           const std::string& correct, const std::string& kind) {
+    Correction c;
+    c.input = input;
+    c.wrong = wrong;
+    c.correct = correct;
+    c.kind = kind;
+    c.timestampMs = now_ms();
+    corrections_.push_back(std::move(c));
+
+    record("corrección de usuario: " + wrong + " -> " + correct, {}, 0.0, 0.0, "correction");
+    log_info("evolution", "corrección registrada (" + kind + "): " + wrong + " -> " + correct);
+}
+
+CognitiveEvolution::Snapshot CognitiveEvolution::snapshot() const {
+    Snapshot s;
+    s.history = history_;
+    s.strategies = strategies_;
+    s.corrections = corrections_;
+    s.conflicts = conflicts_;
+    s.nextRecordId = nextRecordId_;
+    s.revisions = revisions_;
+    s.baselineConfidence = baselineConfidence_;
+    return s;
+}
+
+void CognitiveEvolution::restore(Snapshot s) {
+    history_ = std::move(s.history);
+    strategies_ = std::move(s.strategies);
+    corrections_ = std::move(s.corrections);
+    conflicts_ = std::move(s.conflicts);
+    revisions_ = s.revisions;
+    baselineConfidence_ = s.baselineConfidence;
+
+    // Never let a restored nextRecordId collide with an existing record.
+    std::uint64_t maxId = 0;
+    for (const auto& r : history_) maxId = std::max(maxId, r.id);
+    nextRecordId_ = std::max(s.nextRecordId, maxId + 1);
+}
+
 }  // namespace nexus

@@ -51,6 +51,11 @@ public:
     [[nodiscard]] std::size_t size() const noexcept { return procedures_.size(); }
     [[nodiscard]] std::vector<const Procedure*> all() const;
 
+    /// Restores a procedure verbatim, preserving its id and its success
+    /// counters. Used by persistence so reloading does not reset the empirical
+    /// track record of every known procedure.
+    void restore(Procedure procedure);
+
 private:
     std::unordered_map<std::uint64_t, Procedure> procedures_;
     std::unordered_map<std::string, ProcedureId> byName_;

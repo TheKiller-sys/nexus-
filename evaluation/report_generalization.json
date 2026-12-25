@@ -1,0 +1,18 @@
+{
+  "version": "generalization",
+  "timestamp": "1796602826881",
+  "total": 8,
+  "passed": 7,
+  "accuracy": 0.875,
+  "dimensions": {"invariants": 1, "hierarchical_abstraction": 1, "transfer": 1, "generalization_scope": 0.5},
+  "tasks": [
+    {"id": "g01", "dimension": "invariants", "valid": true, "elapsed_ms": 1.4978, "input": "", "output": "caballo es animal.", "reason": "response answers the question"},
+    {"id": "g02", "dimension": "invariants", "valid": true, "elapsed_ms": 0.6622, "input": "", "output": "lince es animal.", "reason": "response answers the question"},
+    {"id": "g03", "dimension": "hierarchical_abstraction", "valid": true, "elapsed_ms": 0.5139, "input": "", "output": "ser vivo es entidad; animal es ser vivo.", "reason": "response answers the question"},
+    {"id": "g04", "dimension": "hierarchical_abstraction", "valid": true, "elapsed_ms": 0.529, "input": "", "output": "perro y gato comparten ser animal.", "reason": "response answers the question"},
+    {"id": "g05", "dimension": "transfer", "valid": true, "elapsed_ms": 0.482, "input": "", "output": "camion es vehiculo.", "reason": "response answers the question"},
+    {"id": "g06", "dimension": "transfer", "valid": true, "elapsed_ms": 0.729, "input": "es un quark un vehiculo", "output": "no se que es eso", "reason": "response answers the question"},
+    {"id": "g07", "dimension": "generalization_scope", "valid": false, "elapsed_ms": 0.4919, "input": "", "output": "perro es animal; perro es ave.", "reason": "pertinence check failed"},
+    {"id": "g08", "dimension": "generalization_scope", "valid": true, "elapsed_ms": 0.5363, "input": "", "output": "murcielago es ave; murcielago es mamifero.", "reason": "response answers the question"}
+  ]
+}

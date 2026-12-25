@@ -49,6 +49,11 @@ public:
     [[nodiscard]] std::size_t size() const noexcept { return episodes_.size(); }
     void clear();
 
+    /// Restores an episode verbatim, preserving its id, timestamp, salience,
+    /// activation and recall count. Used by persistence so a reloaded episode
+    /// is the same episode, not a fresh one with the same text.
+    void restore(Episode ep);
+
 private:
     std::size_t capacity_;
     std::deque<Episode> episodes_;

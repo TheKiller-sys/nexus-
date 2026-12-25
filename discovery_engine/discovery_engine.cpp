@@ -244,4 +244,92 @@ std::vector<Hypothesis> DiscoveryEngine::explore(std::size_t maxHypotheses) {
     return generate_hypotheses(std::min(maxHypotheses, cap));
 }
 
+ConceptId DiscoveryEngine::materialize(const Combination& combination) {
+    // A combination is only worth materializing if it is coherent enough and
+    // has at least two parents to inherit from.
+    if (combination.sources.size() < 2) return ConceptId{};
+    if (combination.coherence < 0.4) {
+        log_debug("discovery_engine", "combinación descartada: coherencia baja " +
+                                          std::to_string(combination.coherence));
+        return ConceptId{};
+    }
+
+    const Concept* a = store_.find(combination.sources[0]);
+    const Concept* b = store_.find(combination.sources[1]);
+    if (!a || !b) return ConceptId{};
+
+    // Refuse to blend concepts that already sit in unrelated branches: an
+    // "animal ~ software" blend is noise, not discovery.
+    bool shareSuperclass = false;
+    for (auto rid : store_.out_edges(a->id(), RelationKind::IsA)) {
+        const Relation* ra = store_.find(rid);
+        if (!ra) continue;
+        for (auto rid2 : store_.out_edges(b->id(), RelationKind::IsA)) {
+            const Relation* rb = store_.find(rid2);
+            if (rb && rb->to() == ra->to()) {
+                shareSuperclass = true;
+                break;
+            }
+        }
+        if (shareSuperclass) break;
+    }
+
+    Concept blend = Concept::create(combination.label, ConceptKind::Composite,
+                                    Provenance::inference("discovery:materialize"));
+    blend.set_canonical(canonicalize(combination.label));
+    blend.add_feature("lex:" + canonicalize(combination.label), 1.0);
+    blend.add_feature("blend:" + a->canonical(), 0.6);
+    blend.add_feature("blend:" + b->canonical(), 0.6);
+    blend.confidence() = Confidence::from_evidence(combination.coherence * 2.0, 0.0);
+    blend.confidence().value = std::clamp(combination.coherence, 0.0, 0.9);
+    blend.add_part(a->id());
+    blend.add_part(b->id());
+
+    auto [id, created] = store_.add_or_merge(std::move(blend), 0.98);
+    if (!created) {
+        log_debug("discovery_engine", "la combinación ya existía");
+        return id;
+    }
+
+    // Inherit the common superclass when the parents share one. This is the
+    // only IsA we allow: a blend of two siblings is still a sibling.
+    if (shareSuperclass) {
+        for (auto rid : store_.out_edges(a->id(), RelationKind::IsA)) {
+            const Relation* ra = store_.find(rid);
+            if (!ra) continue;
+            for (auto rid2 : store_.out_edges(b->id(), RelationKind::IsA)) {
+                const Relation* rb = store_.find(rid2);
+                if (rb && rb->to() == ra->to()) {
+                    Relation r = Relation::create(id, ra->to(), RelationKind::IsA,
+                                                  Provenance::inference("discovery:blend"));
+                    r.confidence() = Confidence::from_evidence(combination.coherence, 0.0);
+                    store_.add(std::move(r));
+                    break;
+                }
+            }
+        }
+    }
+
+    // Inherit the relations the combination marked as compatible.
+    for (const auto& [kind, target] : combination.inherited) {
+        if (!target.valid()) continue;
+        bool present = false;
+        for (auto rid : store_.out_edges(id, kind)) {
+            const Relation* r = store_.find(rid);
+            if (r && r->to() == target) {
+                present = true;
+                break;
+            }
+        }
+        if (present) continue;
+
+        Relation r = Relation::create(id, target, kind, Provenance::inference("discovery:blend"));
+        r.confidence() = Confidence::from_evidence(combination.coherence, 0.0);
+        store_.add(std::move(r));
+    }
+
+    log_info("discovery_engine", "concepto compuesto materializado: " + combination.label);
+    return id;
+}
+
 }  // namespace nexus

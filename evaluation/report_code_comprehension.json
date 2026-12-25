@@ -1,0 +1,16 @@
+{
+  "version": "code_comprehension",
+  "timestamp": "1796574060335",
+  "total": 6,
+  "passed": 6,
+  "accuracy": 1,
+  "dimensions": {"code_symbols": 1, "code_dependencies": 1, "code_structure": 1, "code_responsibility": 1},
+  "tasks": [
+    {"id": "c01", "dimension": "code_symbols", "valid": true, "elapsed_ms": 1.1557, "input": "que es suma en el codigo", "output": "suma: funcion que recibe 2 parametros y devuelve un valor; recibe a b; produce a + b", "reason": "all required terms present"},
+    {"id": "c02", "dimension": "code_symbols", "valid": true, "elapsed_ms": 0.7076, "input": "que es Contador en el codigo", "output": "Contador: define la estructura y el comportamiento de Contador", "reason": "all required terms present"},
+    {"id": "c03", "dimension": "code_symbols", "valid": true, "elapsed_ms": 0.703, "input": "que es doble en el codigo", "output": "doble: funcion que no recibe parametros", "reason": "all required terms present"},
+    {"id": "c04", "dimension": "code_dependencies", "valid": true, "elapsed_ms": 0.6507, "input": "que importa el codigo", "output": "dependencias del codigo: os os", "reason": "all required terms present"},
+    {"id": "c05", "dimension": "code_structure", "valid": true, "elapsed_ms": 0.6816, "input": "que incluye el codigo", "output": "dependencias del codigo: iostream iostream", "reason": "all required terms present"},
+    {"id": "c06", "dimension": "code_responsibility", "valid": true, "elapsed_ms": 0.6506, "input": "que hace suma", "output": "suma: funcion que recibe 2 parametros y devuelve un valor; recibe a b; produce a + b", "reason": "all required terms present"}
+  ]
+}

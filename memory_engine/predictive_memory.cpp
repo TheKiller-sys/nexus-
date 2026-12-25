@@ -96,4 +96,12 @@ std::size_t PredictiveMemory::resolved_count() const {
     return n;
 }
 
+void PredictiveMemory::restore(PredictionRecord record) {
+    // Keep the stored id and advance nextId_ past it so a later record() does
+    // not reuse an id that already belongs to a restored prediction.
+    if (record.id >= nextId_) nextId_ = record.id + 1;
+    records_.push_back(std::move(record));
+    while (records_.size() > kCapacity) records_.pop_front();
+}
+
 }  // namespace nexus

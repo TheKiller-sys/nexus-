@@ -45,6 +45,10 @@ public:
     [[nodiscard]] std::vector<PredictionRecord> recent(std::size_t limit = 10) const;
     [[nodiscard]] std::size_t resolved_count() const;
 
+    /// Restores a prediction record verbatim, preserving its id, outcome and
+    /// error. Used by persistence so calibration history survives a restart.
+    void restore(PredictionRecord record);
+
 private:
     std::deque<PredictionRecord> records_;
     std::uint64_t nextId_{1};

@@ -33,6 +33,13 @@ public:
     /// would be added (does not mutate the store).
     [[nodiscard]] std::vector<Inference> transfer(ConceptId source, ConceptId target) const;
 
+    /// Applies a transfer to the store. Each transferred relation is marked as
+    /// an inference with confidence = similarity * 0.8, and skipped if it would
+    /// duplicate an existing edge or create a contradiction. Returns the
+    /// relations actually created.
+    std::vector<RelationId> apply_transfer(ConceptId source, ConceptId target,
+                                           double minSimilarity = 0.4);
+
     /// Solves "A is to B as C is to ?" by finding the relation between A and B
     /// and applying it to C.
     [[nodiscard]] std::vector<Inference> solve_analogy(ConceptId a, ConceptId b, ConceptId c,

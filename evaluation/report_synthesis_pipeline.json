@@ -1,0 +1,18 @@
+{
+  "version": "synthesis_pipeline",
+  "timestamp": "1796521709300",
+  "total": 8,
+  "passed": 8,
+  "accuracy": 1,
+  "dimensions": {"synthesis_pipeline": 1},
+  "tasks": [
+    {"id": "sp01", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 1.3506, "input": "cuenta del 1 al 10", "output": "i = 1\nwhile (i <= 10):\n    print(i)\n    i = (i + 1)\n", "reason": "contiene 'while'"},
+    {"id": "sp02", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.4902, "input": "cuenta del 1 al 10", "output": "for (let i = 1; (i <= 10); i = (i + 1)) {\n  console.log(i);\n}\n", "reason": "contiene 'for ('"},
+    {"id": "sp03", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.5052, "input": "cuenta del 1 al 5", "output": "#include <iostream>\n#include <string>\n\nint main() {\n    for (int i = 1; (i <= 5); i = (i + 1)) {\n        std::cout << i << std::endl;\n    }\n    return 0;\n}\n", "reason": "contiene 'int main()'"},
+    {"id": "sp04", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.5001, "input": "si edad >= 18 imprime adulto", "output": "edad = 0\nif (edad >= 18):\n    print(\"adulto\")\nelse:\n    print(\"no adulto\")\n", "reason": "contiene 'if '"},
+    {"id": "sp05", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.4374, "input": "una funcion que sume a y b", "output": "def sumar(a, b):\n    return (a + b)\n\n", "reason": "contiene 'def sumar'"},
+    {"id": "sp06", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.4189, "input": "suma los numeros del 1 al 100", "output": "total = 0\ni = 1\nwhile (i <= 100):\n    total = (total + i)\n    i = (i + 1)\nprint(total)\n", "reason": "contiene 'total'"},
+    {"id": "sp07", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.5676, "input": "filtra los mayores que 5", "output": "items = []()\nresult = []()\nitem = 0\nwhile (item < len(items)):\n    if (item > 5):\n        result.append(item)\n    item = (item + 1)\nprint(result)\n", "reason": "contiene 'if '"},
+    {"id": "sp08", "dimension": "synthesis_pipeline", "valid": true, "elapsed_ms": 0.6523, "input": "escribe un servidor http con websockets", "output": "<solver: no reconozco la intencion: no encaja en ningun shape conocido>", "reason": "solver declaro ignorancia"}
+  ]
+}

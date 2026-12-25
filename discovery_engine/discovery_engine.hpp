@@ -57,6 +57,13 @@ public:
     /// Runs a full discovery cycle and stores the resulting hypotheses.
     [[nodiscard]] std::vector<Hypothesis> explore(std::size_t maxHypotheses = 8);
 
+    /// Materializes a combination as a real concept in the store. The new
+    /// concept inherits the compatible relations of its parents, carries
+    /// Provenance::inference and a confidence equal to the combination's
+    /// coherence. Returns the new concept id, or an invalid id when the
+    /// combination is too incoherent or would contradict existing knowledge.
+    ConceptId materialize(const Combination& combination);
+
 private:
     AtomStore& store_;
     ReasoningEngine& reasoning_;

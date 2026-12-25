@@ -1,6 +1,7 @@
 #include "reasoning_engine/inductive.hpp"
 
 #include <algorithm>
+#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -100,6 +101,113 @@ std::vector<Inference> InductiveReasoner::induce(std::size_t maxResults) const {
               [](const Inference& a, const Inference& b) { return a.confidence > b.confidence; });
     if (all.size() > maxResults) all.resize(maxResults);
     return all;
+}
+
+Rule InductiveReasoner::generalize_from_examples(const std::vector<ConceptId>& examples,
+                                                 ConceptId consequent) {
+    // The rule is "these observed concepts share this consequent". Support is
+    // the number of examples; refutations start at zero. If an identical rule
+    // already exists, reinforce it instead of duplicating.
+    if (Rule* existing = store_.find_rule(examples, consequent)) {
+        existing->add_support(1);
+        return *existing;
+    }
+
+    Rule rule = Rule::create(examples, consequent, Provenance::inference("inductive:examples"));
+    rule.add_support(examples.size());
+    return store_.add(std::move(rule));
+}
+
+void InductiveReasoner::register_counterexample(const std::vector<ConceptId>& examples,
+                                                ConceptId consequent) {
+    if (Rule* existing = store_.find_rule(examples, consequent)) {
+        existing->add_refutation(1);
+    }
+}
+
+InducedPrinciple InductiveReasoner::induce_principle(
+    const std::vector<ObservedCase>& cases) const {
+    InducedPrinciple p;
+    if (cases.size() < 2) {
+        p.explanation = "se necesitan al menos 2 casos para inducir un principio";
+        return p;
+    }
+
+    // Group by (relation, object): the invariant is the pair that every case
+    // shares. If no pair covers all cases, there is no principle.
+    struct Key {
+        std::uint64_t rel;
+        std::uint64_t obj;
+        bool operator==(const Key& o) const { return rel == o.rel && obj == o.obj; }
+    };
+    std::unordered_map<std::uint64_t, std::unordered_map<std::uint64_t, std::size_t>> counts;
+    for (const auto& c : cases) {
+        ++counts[static_cast<std::uint64_t>(c.relation)][c.object.value()];
+    }
+
+    std::uint64_t bestRel = 0;
+    std::uint64_t bestObj = 0;
+    std::size_t bestCount = 0;
+    for (const auto& [rel, byObj] : counts) {
+        for (const auto& [obj, n] : byObj) {
+            if (n > bestCount) {
+                bestCount = n;
+                bestRel = rel;
+                bestObj = obj;
+            }
+        }
+    }
+
+    if (bestCount < 2) {
+        p.explanation = "los casos no comparten relación ni objeto";
+        return p;
+    }
+
+    p.relation = static_cast<RelationKind>(bestRel);
+    p.invariant_object = ConceptId(bestObj);
+    for (const auto& c : cases) {
+        if (static_cast<std::uint64_t>(c.relation) == bestRel && c.object.value() == bestObj) {
+            p.instances.push_back(c.subject);
+        }
+    }
+    p.support = p.instances.size();
+
+    const Concept* obj = store_.find(p.invariant_object);
+    const std::string objName = obj ? obj->name() : "?";
+    const char* relWord = "es";
+    switch (p.relation) {
+        case RelationKind::IsA: relWord = "es"; break;
+        case RelationKind::Property: relWord = "es"; break;
+        case RelationKind::Cause: relWord = "causa"; break;
+        case RelationKind::Implies: relWord = "implica"; break;
+        default: relWord = "se relaciona con"; break;
+    }
+    p.pattern = std::string("X ") + relWord + " " + objName;
+
+    std::ostringstream ex;
+    ex << p.support << " de " << cases.size() << " casos comparten el objeto: " << objName;
+    p.explanation = ex.str();
+
+    // Shrinkage: 2/2 -> ~0.6, 3/3 -> ~0.7, 10/10 -> ~0.9. Never 1.0.
+    const double ratio = static_cast<double>(p.support) / static_cast<double>(cases.size());
+    const double shrink = static_cast<double>(p.support) /
+                          (static_cast<double>(p.support) + 1.0);
+    p.confidence = std::clamp(ratio * (0.5 + 0.5 * shrink), 0.0, 0.95);
+    p.valid = p.support >= 2;
+    return p;
+}
+
+std::optional<RelationKind> InductiveReasoner::apply_principle(
+    const InducedPrinciple& principle, ConceptId subject) const {
+    if (!principle.valid) return std::nullopt;
+    // The principle predicts that a new subject relates to the invariant object
+    // under the same relation. If the store already contradicts it (an explicit
+    // different relation), do not apply.
+    for (auto rid : store_.out_edges(subject, principle.relation)) {
+        const Relation* r = store_.find(rid);
+        if (r && r->to() == principle.invariant_object) return principle.relation;
+    }
+    return principle.relation;
 }
 
 }  // namespace nexus

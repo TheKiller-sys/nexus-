@@ -306,3 +306,96 @@ NEXUS_TEST(reasoning_engine_prune_removes_weak) {
     const auto kept = engine.prune({strong, weak});
     CHECK_EQ(kept.size(), static_cast<std::size_t>(1));
 }
+
+// --- F3: principle induction and abstraction --------------------------------
+
+NEXUS_TEST(inductive_induces_principle_from_shared_object) {
+    AtomStore store;
+    const ConceptId perro = store.add(make_concept("perro", ConceptKind::Entity)).id();
+    const ConceptId gato = store.add(make_concept("gato", ConceptKind::Entity)).id();
+    const ConceptId caballo = store.add(make_concept("caballo", ConceptKind::Entity)).id();
+    const ConceptId animal = store.add(make_concept("animal", ConceptKind::Entity)).id();
+
+    InductiveReasoner ind(store);
+    const auto p = ind.induce_principle({
+        {perro, animal, RelationKind::IsA},
+        {gato, animal, RelationKind::IsA},
+        {caballo, animal, RelationKind::IsA},
+    });
+
+    CHECK(p.valid);
+    CHECK_EQ(p.support, static_cast<std::size_t>(3));
+    CHECK(p.invariant_object == animal);
+    CHECK(p.relation == RelationKind::IsA);
+    CHECK(p.confidence > 0.5);
+    CHECK(p.confidence < 1.0);
+    CHECK(p.pattern.find("animal") != std::string::npos);
+}
+
+NEXUS_TEST(inductive_rejects_cases_without_common_object) {
+    AtomStore store;
+    const ConceptId a = store.add(make_concept("a", ConceptKind::Entity)).id();
+    const ConceptId b = store.add(make_concept("b", ConceptKind::Entity)).id();
+    const ConceptId c = store.add(make_concept("c", ConceptKind::Entity)).id();
+    const ConceptId d = store.add(make_concept("d", ConceptKind::Entity)).id();
+
+    InductiveReasoner ind(store);
+    const auto p = ind.induce_principle({
+        {a, c, RelationKind::IsA},
+        {b, d, RelationKind::IsA},
+    });
+
+    CHECK(!p.valid);
+    CHECK(p.explanation.find("no comparten") != std::string::npos);
+}
+
+NEXUS_TEST(inductive_requires_at_least_two_cases) {
+    AtomStore store;
+    const ConceptId a = store.add(make_concept("a", ConceptKind::Entity)).id();
+    const ConceptId b = store.add(make_concept("b", ConceptKind::Entity)).id();
+
+    InductiveReasoner ind(store);
+    const auto p = ind.induce_principle({{a, b, RelationKind::IsA}});
+    CHECK(!p.valid);
+}
+
+NEXUS_TEST(inductive_principle_applies_to_new_subject) {
+    AtomStore store;
+    const ConceptId perro = store.add(make_concept("perro", ConceptKind::Entity)).id();
+    const ConceptId gato = store.add(make_concept("gato", ConceptKind::Entity)).id();
+    const ConceptId animal = store.add(make_concept("animal", ConceptKind::Entity)).id();
+    const ConceptId vaca = store.add(make_concept("vaca", ConceptKind::Entity)).id();
+
+    InductiveReasoner ind(store);
+    const auto p = ind.induce_principle({
+        {perro, animal, RelationKind::IsA},
+        {gato, animal, RelationKind::IsA},
+    });
+    CHECK(p.valid);
+
+    // A concept never seen during induction: the principle still applies.
+    const auto applied = ind.apply_principle(p, vaca);
+    CHECK(applied.has_value());
+    CHECK(*applied == RelationKind::IsA);
+}
+
+NEXUS_TEST(inductive_confidence_grows_with_support_but_never_certain) {
+    AtomStore store;
+    const ConceptId animal = store.add(make_concept("animal", ConceptKind::Entity)).id();
+    std::vector<ConceptId> subs;
+    for (int i = 0; i < 10; ++i) {
+        subs.push_back(store.add(make_concept("s" + std::to_string(i), ConceptKind::Entity)).id());
+    }
+
+    InductiveReasoner ind(store);
+    const auto two = ind.induce_principle({
+        {subs[0], animal, RelationKind::IsA},
+        {subs[1], animal, RelationKind::IsA},
+    });
+    std::vector<ObservedCase> many;
+    for (auto s : subs) many.push_back({s, animal, RelationKind::IsA});
+    const auto ten = ind.induce_principle(many);
+
+    CHECK(ten.confidence > two.confidence);
+    CHECK(ten.confidence < 1.0);
+}

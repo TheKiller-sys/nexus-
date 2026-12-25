@@ -1,0 +1,15 @@
+{
+  "version": "synthesis",
+  "timestamp": "1796602828530",
+  "total": 5,
+  "passed": 5,
+  "accuracy": 1,
+  "dimensions": {"synthesis": 1},
+  "tasks": [
+    {"id": "s01", "dimension": "synthesis", "valid": true, "elapsed_ms": 0.8011, "input": "print 2 + 3 * 4", "output": "print 2 + 3 * 4", "reason": "program ran and produced the expected output"},
+    {"id": "s02", "dimension": "synthesis", "valid": true, "elapsed_ms": 0.4318, "input": "let x = 5\nprint x + x", "output": "let x = 5\nprint x + x", "reason": "program ran and produced the expected output"},
+    {"id": "s03", "dimension": "synthesis", "valid": true, "elapsed_ms": 0.4061, "input": "if 4 > 3 { print 1 } else { print 0 }", "output": "if 4 > 3 { print 1 } else { print 0 }", "reason": "program ran and produced the expected output"},
+    {"id": "s04", "dimension": "synthesis", "valid": true, "elapsed_ms": 0.4118, "input": "let n = 0\nrepeat 4 { let n = n + 2 }\nprint n", "output": "let n = 0\nrepeat 4 { let n = n + 2 }\nprint n", "reason": "program ran and produced the expected output"},
+    {"id": "s05", "dimension": "synthesis", "valid": true, "elapsed_ms": 0.3889, "input": "let a = 2\nlet b = a * 3\nprint a + b", "output": "let a = 2\nlet b = a * 3\nprint a + b", "reason": "program ran and produced the expected output"}
+  ]
+}

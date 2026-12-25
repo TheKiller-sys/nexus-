@@ -1,0 +1,20 @@
+{
+  "version": "aetherlang",
+  "timestamp": "1796512742178",
+  "total": 10,
+  "passed": 10,
+  "accuracy": 1,
+  "dimensions": {"aetherlang_core": 1, "aetherlang_condition": 1, "aetherlang_loop": 1, "aetherlang_compose": 1, "aetherlang_reserved": 1},
+  "tasks": [
+    {"id": "e01", "dimension": "aetherlang_core", "valid": true, "elapsed_ms": 0.431, "input": "print 2 + 3 * 4", "output": "print 2 + 3 * 4", "reason": "program ran and produced the expected output"},
+    {"id": "e02", "dimension": "aetherlang_core", "valid": true, "elapsed_ms": 0.2842, "input": "let x = 5\nprint x + x", "output": "let x = 5\nprint x + x", "reason": "program ran and produced the expected output"},
+    {"id": "e03", "dimension": "aetherlang_condition", "valid": true, "elapsed_ms": 0.2792, "input": "if 4 > 3 { print 1 } else { print 0 }", "output": "if 4 > 3 { print 1 } else { print 0 }", "reason": "program ran and produced the expected output"},
+    {"id": "e04", "dimension": "aetherlang_condition", "valid": true, "elapsed_ms": 0.2523, "input": "if 2 > 3 { print 1 } else { print 0 }", "output": "if 2 > 3 { print 1 } else { print 0 }", "reason": "program ran and produced the expected output"},
+    {"id": "e05", "dimension": "aetherlang_loop", "valid": true, "elapsed_ms": 0.2569, "input": "let n = 0\nrepeat 4 { let n = n + 2 }\nprint n", "output": "let n = 0\nrepeat 4 { let n = n + 2 }\nprint n", "reason": "program ran and produced the expected output"},
+    {"id": "e06", "dimension": "aetherlang_compose", "valid": true, "elapsed_ms": 0.3366, "input": "let n = 0\nif 1 < 2 { repeat 3 { let n = n + 1 } }\nprint n", "output": "let n = 0\nif 1 < 2 { repeat 3 { let n = n + 1 } }\nprint n", "reason": "program ran and produced the expected output"},
+    {"id": "e07", "dimension": "aetherlang_compose", "valid": true, "elapsed_ms": 0.2858, "input": "let a = 2\nlet b = a * 3\nprint a + b", "output": "let a = 2\nlet b = a * 3\nprint a + b", "reason": "program ran and produced the expected output"},
+    {"id": "e08", "dimension": "aetherlang_reserved", "valid": true, "elapsed_ms": 0.2731, "input": "let s = 0\nif 0 < 1 { repeat 5 { let s = s + 3 } }\nprint s", "output": "let s = 0\nif 0 < 1 { repeat 5 { let s = s + 3 } }\nprint s", "reason": "program ran and produced the expected output"},
+    {"id": "e09", "dimension": "aetherlang_reserved", "valid": true, "elapsed_ms": 0.2573, "input": "let p = 7\nlet q = p - 2\nprint p * q", "output": "let p = 7\nlet q = p - 2\nprint p * q", "reason": "program ran and produced the expected output"},
+    {"id": "e10", "dimension": "aetherlang_reserved", "valid": true, "elapsed_ms": 0.2718, "input": "let v = 3 + 4\nif v > 6 { print v } else { print 0 }", "output": "let v = 3 + 4\nif v > 6 { print v } else { print 0 }", "reason": "program ran and produced the expected output"}
+  ]
+}

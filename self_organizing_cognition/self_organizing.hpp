@@ -4,26 +4,12 @@
 #include "cognitive_synthesis/synthesis.hpp"
 #include "core/types.hpp"
 #include "infrastructure/config.hpp"
+#include "self_organizing_cognition/problem_shape.hpp"
 
 #include <string>
 #include <vector>
 
 namespace nexus {
-
-/// The shape of a problem, as classified by the self-organizing layer. Drives
-/// which engines get activated and how resources are allocated.
-enum class ProblemShape {
-    Unknown,
-    Classification,   ///< "what kind of thing is X?"
-    Explanation,      ///< "why did X happen?"
-    Prediction,       ///< "what will happen?"
-    Comparison,       ///< "how does X differ from Y?"
-    Discovery,        ///< "what could be related to X?"
-    Verification,     ///< "is X true?"
-    Definition,       ///< "what is X?"
-};
-
-[[nodiscard]] const char* to_string(ProblemShape shape) noexcept;
 
 /// A cognitive route: the ordered set of engines to activate for a problem.
 struct CognitiveRoute {
@@ -64,6 +50,14 @@ public:
 
     /// Records the cost of one cycle for the efficiency report.
     void record_cycle(ProblemShape shape, std::int64_t elapsedMs, bool success);
+
+    /// Serializable snapshot of the meta-cognitive statistics.
+    struct Snapshot {
+        std::vector<std::pair<ProblemShape, std::pair<std::uint32_t, std::pair<std::uint32_t, std::int64_t>>>> stats;
+    };
+
+    [[nodiscard]] Snapshot snapshot() const;
+    void restore(Snapshot s);
 
 private:
     struct CycleStat {

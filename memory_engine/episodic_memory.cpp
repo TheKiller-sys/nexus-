@@ -104,4 +104,13 @@ void EpisodicMemory::clear() {
     episodes_.clear();
 }
 
+void EpisodicMemory::restore(Episode ep) {
+    // Keep nextId_ ahead of anything restored so new episodes never collide
+    // with a reloaded one.
+    const std::uint64_t restoredId = ep.id.value();
+    if (restoredId >= nextId_) nextId_ = restoredId + 1;
+    episodes_.push_back(std::move(ep));
+    while (episodes_.size() > capacity_) episodes_.pop_front();
+}
+
 }  // namespace nexus

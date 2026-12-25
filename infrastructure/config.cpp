@@ -168,6 +168,19 @@ Config default_config() {
     cfg.set("language.max_sentence_tokens", "40");
     cfg.set("language.uncertainty_verbosity", "normal");
 
+    // Neural substrate (hyperdimensional vectors): dimension of the bipolar
+    // vectors. 1024 gives a good similarity margin without heavy cost.
+    cfg.set("neural.dim", "1024");
+
+    // SQLite persistence.
+    cfg.set("storage.sqlite_path", "data/nexus.db");
+
+    // Web acquisition. `sources` is a comma-separated list of URLs.
+    cfg.set("web.enabled", "false");
+    cfg.set("web.sources", "");
+    cfg.set("web.interval_minutes", "60");
+    cfg.set("web.max_sentences_per_document", "40");
+
     return cfg;
 }
 

@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <iostream>
 
 namespace nexustest {
 
@@ -50,6 +51,7 @@ int main() {
             std::cout << "  ERROR " << c.name << "\n        excepción: " << e.what() << "\n";
         }
         std::cout.flush();
+        std::fflush(stdout);
     }
 
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -59,5 +61,10 @@ int main() {
     std::cout << std::string(60, '-') << "\n";
     std::cout << passed << " pasados, " << failed << " fallidos, " << elapsed << "ms\n";
     std::cout.flush();
+    // ctest truncates stdout when a test writes a lot; stderr is captured in
+    // full, so the summary goes there too.
+    std::cerr << "NEXUS_SUMMARY " << passed << " pasados, " << failed
+              << " fallidos, " << elapsed << "ms\n";
+    std::cerr.flush();
     return failed == 0 ? 0 : 1;
 }

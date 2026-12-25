@@ -114,6 +114,42 @@ ReasoningResult ReasoningEngine::reason(const std::vector<ConceptId>& premises) 
 
     result.contradictions = check_logic(all);
     result.consistent = result.contradictions.empty();
+
+    // §10. Contradiction propagation. A conclusion that rests on an edge the
+    // store already knows to be disputed must not be presented as solid as one
+    // that rests on uncontested edges. Penalize the confidence of every
+    // inference whose subject is involved in a contradiction, and record which
+    // ones were touched so callers can mark the answer as hypothetical.
+    {
+        const std::vector<Contradiction> storeContradictions = store_.detect_contradictions();
+        if (!storeContradictions.empty()) {
+            std::unordered_set<std::uint64_t> disputedSubjects;
+            for (const auto& c : storeContradictions) {
+                if (c.type == Contradiction::Type::ConflictingProperty ||
+                    c.type == Contradiction::Type::ConflictingRelation ||
+                    c.type == Contradiction::Type::CyclicIsA ||
+                    c.type == Contradiction::Type::MutuallyExclusiveCategories) {
+                    disputedSubjects.insert(c.subject.value());
+                }
+            }
+            if (!disputedSubjects.empty()) {
+                for (auto& inf : all) {
+                    bool disputed = false;
+                    for (ConceptId p : inf.premises) {
+                        if (disputedSubjects.count(p.value())) { disputed = true; break; }
+                    }
+                    if (!disputed && disputedSubjects.count(inf.conclusion.value())) {
+                        disputed = true;
+                    }
+                    if (disputed) {
+                        inf.confidence *= 0.5;
+                        result.disputed = true;
+                    }
+                }
+            }
+        }
+    }
+
     result.inferences = std::move(all);
 
     double sum = 0.0;

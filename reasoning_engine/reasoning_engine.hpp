@@ -22,6 +22,9 @@ struct ReasoningResult {
     double aggregateConfidence{0.0};
     bool consistent{true};
     std::vector<Contradiction> contradictions;
+    /// True when at least one inference rested on an edge the store knows to be
+    /// disputed. Callers must present the answer as hypothetical, not solid.
+    bool disputed{false};
     std::string summary;
 };
 

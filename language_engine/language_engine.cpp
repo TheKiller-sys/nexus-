@@ -79,16 +79,17 @@ bool LanguageEngine::refers_to_previous(const SemanticFrame& frame) const {
     if (frame.anaphoric) return true;
     if (frame.entities.empty() && !frame.agent && !frame.patient) return true;
 
-    // A frame that shares no concept with the last turn but has very few
-    // concepts is likely a follow-up referring to previous context.
-    if (frame.entities.size() <= 1) {
+    // A frame with exactly one resolved entity is a follow-up ONLY if that
+    // entity was already in play. If the entity is new, it is the subject of
+    // this turn on its own and must not be diluted with the previous focus
+    // (that produced answers like "programacion es semantica; perro es animal").
+    if (frame.entities.size() == 1) {
         const auto& last = history_.back().frame;
         std::unordered_set<std::uint64_t> lastConcepts;
         for (auto c : last.entities) lastConcepts.insert(c.value());
-        for (auto c : frame.entities) {
-            if (lastConcepts.count(c.value())) return true;
-        }
-        return true;
+        if (last.agent) lastConcepts.insert(last.agent->value());
+        if (last.patient) lastConcepts.insert(last.patient->value());
+        return lastConcepts.count(frame.entities.front().value()) > 0;
     }
     return false;
 }
@@ -119,6 +120,70 @@ void LanguageEngine::adapt_register(const std::string& userText) {
         options_.register_ = "formal";
         options_.concise = false;
     } else if (avg < 4.5 && userText.size() < 40) {
+        options_.register_ = "simple";
+        options_.concise = true;
+    } else {
+        options_.register_ = "neutral";
+        options_.concise = true;
+    }
+}
+
+LanguageEngine::Snapshot LanguageEngine::snapshot() const {
+    Snapshot snap;
+    snap.focus = focus_;
+
+    // Only the tail survives: the full history exists to resolve references
+    // across a handful of turns, not to be an archive. Keeping 20 lines is
+    // enough for "¿y eso?" and keeps the state file bounded.
+    constexpr std::size_t kTail = 20;
+    const std::size_t start = history_.size() > kTail ? history_.size() - kTail : 0;
+    snap.tail.reserve(history_.size() - start);
+    for (std::size_t i = start; i < history_.size(); ++i) {
+        Snapshot::Line line;
+        line.input = history_[i].input;
+        line.output = history_[i].output;
+        line.timestampMs = history_[i].timestampMs;
+        snap.tail.push_back(std::move(line));
+    }
+
+    if (options_.register_ == "formal") {
+        snap.registerLevel = 1.0;
+    } else if (options_.register_ == "simple") {
+        snap.registerLevel = 0.0;
+    } else {
+        snap.registerLevel = 0.5;
+    }
+    return snap;
+}
+
+void LanguageEngine::restore(const Snapshot& snap,
+                             const std::unordered_map<std::uint64_t, std::uint64_t>& remap) {
+    focus_.clear();
+    focus_.reserve(snap.focus.size());
+    for (auto c : snap.focus) {
+        if (!c.valid()) continue;
+        // Ids shift on reload; translate them or the focus points at ghosts.
+        auto it = remap.find(c.value());
+        if (it != remap.end()) {
+            focus_.push_back(ConceptId(it->second));
+        } else if (remap.empty()) {
+            focus_.push_back(c);
+        }
+    }
+
+    history_.clear();
+    for (const auto& line : snap.tail) {
+        Turn turn;
+        turn.input = line.input;
+        turn.output = line.output;
+        turn.timestampMs = line.timestampMs;
+        history_.push_back(std::move(turn));
+    }
+
+    if (snap.registerLevel >= 0.75) {
+        options_.register_ = "formal";
+        options_.concise = false;
+    } else if (snap.registerLevel <= 0.25) {
         options_.register_ = "simple";
         options_.concise = true;
     } else {

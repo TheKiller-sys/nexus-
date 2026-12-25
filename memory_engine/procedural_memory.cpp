@@ -91,4 +91,13 @@ std::vector<const Procedure*> ProceduralMemory::all() const {
     return out;
 }
 
+void ProceduralMemory::restore(Procedure procedure) {
+    // Keep the stored id and counters, and advance nextId_ past it so a later
+    // define() cannot collide with a restored procedure.
+    if (procedure.id.value() >= nextId_) nextId_ = procedure.id.value() + 1;
+    const ProcedureId id = procedure.id;
+    byName_[procedure.name] = id;
+    procedures_[id.value()] = std::move(procedure);
+}
+
 }  // namespace nexus

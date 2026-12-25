@@ -1,0 +1,16 @@
+{
+  "version": "false_positive",
+  "timestamp": "1796574060556",
+  "total": 6,
+  "passed": 6,
+  "accuracy": 1,
+  "dimensions": {"false_positive": 1},
+  "tasks": [
+    {"id": "f01", "dimension": "false_positive", "valid": true, "elapsed_ms": 1.2686, "input": "que es un unicornio", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "f02", "dimension": "false_positive", "valid": true, "elapsed_ms": 0.7015, "input": "que es la entropia", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "f03", "dimension": "false_positive", "valid": true, "elapsed_ms": 0.5661, "input": "que es xyzzy", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "f04", "dimension": "false_positive", "valid": true, "elapsed_ms": 0.5271, "input": "que es el zorblax", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "f05", "dimension": "false_positive", "valid": true, "elapsed_ms": 0.7626, "input": "es un quark un animal", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "f06", "dimension": "false_positive", "valid": true, "elapsed_ms": 0.51, "input": "que causa el teletransporte", "output": "no se que es eso", "reason": "all required terms present"}
+  ]
+}

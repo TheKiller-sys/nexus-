@@ -198,9 +198,57 @@ NEXUS_TEST(memory_engine_serialize_roundtrip) {
     mem.encode_experience("evento uno", {a}, TraceId{}, 0.5);
 
     const auto data = mem.serialize();
-    CHECK(data.find("NEXUS_MEMORY_V1") != std::string::npos);
+    // V2 covers all five memory subsystems; V1 covered episodes only.
+    CHECK(data.find("NEXUS_MEMORY_V2") != std::string::npos);
 
     MemoryEngine other(store);
     other.deserialize(data);
     CHECK_EQ(other.episodic().size(), static_cast<std::size_t>(1));
+}
+
+NEXUS_TEST(memory_engine_serialize_preserves_all_subsystems) {
+    AtomStore store;
+    MemoryEngine mem(store);
+    const ConceptId a = store.add(make_concept("perro", ConceptKind::Entity)).id();
+    const ConceptId b = store.add(make_concept("animal", ConceptKind::Entity)).id();
+
+    // Episode with a trace, an association, a procedure with a track record,
+    // and a resolved prediction: one of each subsystem.
+    const EpisodeId ep = mem.episodic().record("perro es animal", {a, b}, TraceId(77), 0.8);
+    mem.associative().associate(a, b, 0.75);
+    const ProcedureId proc = mem.procedural().define("clasificar", {"mirar", "decidir"}, {a});
+    mem.procedural().record_outcome(proc, true);
+    mem.procedural().record_outcome(proc, true);
+    const std::uint64_t pred = mem.record_prediction("perro sera animal", {a}, 0.9);
+    mem.resolve_prediction(pred, true);
+
+    const auto data = mem.serialize();
+
+    MemoryEngine other(store);
+    other.deserialize(data);
+
+    // Episode identity and trace survive.
+    const Episode* restored = other.episodic().get(ep);
+    CHECK(restored != nullptr);
+    if (restored) {
+        CHECK_EQ(restored->summary, std::string("perro es animal"));
+        CHECK_EQ(restored->trace.value(), static_cast<std::uint64_t>(77));
+        CHECK_EQ(restored->concepts.size(), static_cast<std::size_t>(2));
+    }
+
+    // Association strength survives.
+    CHECK(other.associative().strength(a, b) > 0.5);
+
+    // Procedure name, steps and success counters survive.
+    const Procedure* rp = other.procedural().find_by_name("clasificar");
+    CHECK(rp != nullptr);
+    if (rp) {
+        CHECK_EQ(rp->steps.size(), static_cast<std::size_t>(2));
+        CHECK_EQ(rp->successes, static_cast<std::uint32_t>(2));
+        CHECK_EQ(rp->invocations, static_cast<std::uint32_t>(2));
+    }
+
+    // Calibration history survives: one resolved prediction, error 0.1.
+    CHECK_EQ(other.predictive().resolved_count(), static_cast<std::size_t>(1));
+    CHECK(other.predictive().calibration_error() < 0.2);
 }

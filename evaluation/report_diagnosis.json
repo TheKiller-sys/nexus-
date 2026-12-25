@@ -1,0 +1,14 @@
+{
+  "version": "diagnosis",
+  "timestamp": "1796513247537",
+  "total": 4,
+  "passed": 4,
+  "accuracy": 1,
+  "dimensions": {"diagnosis": 1},
+  "tasks": [
+    {"id": "d01", "dimension": "diagnosis", "valid": true, "elapsed_ms": 1.1772, "input": "por que falla el build", "output": "sintoma: por que falla el build. hipotesis: causa posible: dependencia no resuelta: util.hpp (0.6); causa posible: low_cohesion en app.py (0.7); causa posible: isolated_component en util.py (0.28); causa posible: isolated_component en solo.js (0.28); causa mas probable: low_cohesion en app.py", "reason": "all required terms present"},
+    {"id": "d02", "dimension": "diagnosis", "valid": true, "elapsed_ms": 0.4675, "input": "por que falla el build", "output": "sintoma: por que falla el build. hipotesis: causa posible: dependencia no resuelta: util.hpp (0.6); causa posible: low_cohesion en app.py (0.7); causa posible: isolated_component en util.py (0.28); causa posible: isolated_component en solo.js (0.28); causa mas probable: low_cohesion en app.py", "reason": "all required terms present"},
+    {"id": "d03", "dimension": "diagnosis", "valid": true, "elapsed_ms": 0.3703, "input": "por que falla el build", "output": "sintoma: por que falla el build. no tengo hipotesis causales para esto.", "reason": "all required terms present"},
+    {"id": "d04", "dimension": "diagnosis", "valid": true, "elapsed_ms": 0.3875, "input": "por que falla el teletransporte", "output": "sintoma: por que falla el teletransporte. no tengo hipotesis causales para esto.", "reason": "all required terms present"}
+  ]
+}

@@ -56,6 +56,19 @@ public:
     /// Corrects a conclusion that failed verification, proposing a repair.
     [[nodiscard]] std::string correct(const Intuition& intuition, const Verdict& verdict) const;
 
+    /// Traces a symptom back to its root cause: the furthest upstream concept
+    /// that has no incoming cause of its own. Returns the chain and the
+    /// discarded branches with the reason they were dropped.
+    struct RootCause {
+        ConceptId symptom;
+        ConceptId root;
+        std::vector<ConceptId> chain;          ///< symptom -> ... -> root
+        std::vector<ConceptId> discarded;      ///< branches not followed
+        double confidence{0.0};
+        std::string summary;
+    };
+    [[nodiscard]] RootCause root_cause(ConceptId symptom, std::size_t maxDepth = 4) const;
+
 private:
     AtomStore& store_;
     ReasoningEngine& reasoning_;

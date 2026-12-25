@@ -1,0 +1,14 @@
+{
+  "version": "architecture",
+  "timestamp": "1796512463700",
+  "total": 4,
+  "passed": 4,
+  "accuracy": 1,
+  "dimensions": {"architecture": 1},
+  "tasks": [
+    {"id": "r01", "dimension": "architecture", "valid": true, "elapsed_ms": 1.786, "input": "analiza la arquitectura del proyecto", "output": "proyecto fixture: 4 archivos, 12 simbolos, 2 dependencias. 3 hallazgos: [low_cohesion] app.py - cohesion baja: 0.00 (severidad 1) [isolated_component] util.py - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4) [isolated_component] solo.js - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4)", "reason": "all required terms present"},
+    {"id": "r02", "dimension": "architecture", "valid": true, "elapsed_ms": 0.8324, "input": "analiza la arquitectura del proyecto", "output": "proyecto fixture: 4 archivos, 12 simbolos, 2 dependencias. 3 hallazgos: [low_cohesion] app.py - cohesion baja: 0.00 (severidad 1) [isolated_component] util.py - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4) [isolated_component] solo.js - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4)", "reason": "all required terms present"},
+    {"id": "r03", "dimension": "architecture", "valid": true, "elapsed_ms": 0.7255, "input": "analiza la arquitectura del proyecto", "output": "proyecto fixture: 4 archivos, 12 simbolos, 2 dependencias. 3 hallazgos: [low_cohesion] app.py - cohesion baja: 0.00 (severidad 1) [isolated_component] util.py - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4) [isolated_component] solo.js - componente aislado: sin dependencias entrantes ni salientes (severidad 0.4)", "reason": "all required terms present"},
+    {"id": "r04", "dimension": "architecture", "valid": true, "elapsed_ms": 0.5606, "input": "analiza la arquitectura del proyecto", "output": "no tengo ningun proyecto cargado; dime que proyecto analizo", "reason": "all required terms present"}
+  ]
+}

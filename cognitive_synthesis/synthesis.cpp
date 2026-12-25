@@ -9,10 +9,20 @@
 
 namespace nexus {
 
+const char* to_string(EpistemicStatus s) {
+    switch (s) {
+        case EpistemicStatus::Known: return "known";
+        case EpistemicStatus::Inferred: return "inferred";
+        case EpistemicStatus::Unknown: return "unknown";
+    }
+    return "unknown";
+}
+
 std::string Thought::to_string() const {
     std::ostringstream out;
     out << "Thought(conf=" << static_cast<int>(confidence * 100) << "%, u="
-        << static_cast<int>(uncertainty * 100) << "%, intuitions=" << intuitions.size()
+        << static_cast<int>(uncertainty * 100) << "%, " << nexus::to_string(epistemic)
+        << ", intuitions=" << intuitions.size()
         << ", verdicts=" << verdicts.size() << ", inferences=" << inferences.size();
     if (contested) out << ", contested";
     out << ") " << content;
@@ -96,6 +106,10 @@ Thought CognitiveSynthesis::think(const std::vector<ConceptId>& seeds, Execution
         state_ = CognitiveState::Idle;
         thought.content = "presupuesto agotado durante el recuerdo";
         thought.uncertainty = 1.0;
+        // §B: un presupuesto agotado no es una inferencia: es desconocimiento.
+        // Marcar `Unknown` evita que el generador lo verbalice como conclusión.
+        thought.epistemic = EpistemicStatus::Unknown;
+        thought.confidence = 0.0;
         return thought;
     }
 

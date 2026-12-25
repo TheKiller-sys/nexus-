@@ -209,4 +209,76 @@ std::string AnalyticalCore::correct(const Intuition& intuition,
     return "la intuición es parcialmente correcta; conviene matizarla: " + verdict.justification;
 }
 
+AnalyticalCore::RootCause AnalyticalCore::root_cause(ConceptId symptom,
+                                                     std::size_t maxDepth) const {
+    RootCause rc;
+    rc.symptom = symptom;
+    rc.root = symptom;
+
+    // Walk backwards along Cause edges, always following the strongest incoming
+    // cause. Branches not taken are recorded so the trace shows what was ruled
+    // out, not just what was chosen.
+    ConceptId current = symptom;
+    rc.chain.push_back(current);
+    double weakest = 1.0;
+
+    for (std::size_t depth = 0; depth < maxDepth; ++depth) {
+        RelationId bestEdge;
+        double bestConfidence = -1.0;
+        std::vector<ConceptId> candidates;
+
+        for (auto rid : store_.in_edges(current, RelationKind::Cause)) {
+            const Relation* r = store_.find(rid);
+            if (!r) continue;
+            candidates.push_back(r->from());
+            if (r->confidence().value > bestConfidence) {
+                bestConfidence = r->confidence().value;
+                bestEdge = rid;
+            }
+        }
+
+        if (candidates.empty()) break;  // reached a node with no cause: the root
+
+        const Relation* chosen = store_.find(bestEdge);
+        if (!chosen) break;
+
+        // Record the branches we did not follow.
+        for (auto candidate : candidates) {
+            if (candidate != chosen->from()) rc.discarded.push_back(candidate);
+        }
+
+        weakest = std::min(weakest, bestConfidence);
+        current = chosen->from();
+        rc.chain.push_back(current);
+    }
+
+    rc.root = current;
+    rc.confidence = std::clamp(weakest, 0.0, 1.0);
+
+    auto name_of = [&](ConceptId id) -> std::string {
+        const Concept* c = store_.find(id);
+        return c ? c->name() : ("#" + std::to_string(id.value()));
+    };
+
+    std::ostringstream out;
+    out << "causa raíz de " << name_of(symptom) << ": " << name_of(rc.root);
+    out << " (cadena: ";
+    for (std::size_t i = 0; i < rc.chain.size(); ++i) {
+        if (i) out << " <- ";
+        out << name_of(rc.chain[i]);
+    }
+    out << ")";
+    if (!rc.discarded.empty()) {
+        out << "; ramas descartadas: ";
+        for (std::size_t i = 0; i < rc.discarded.size(); ++i) {
+            if (i) out << ", ";
+            out << name_of(rc.discarded[i]);
+        }
+    }
+    rc.summary = out.str();
+
+    log_info("analytical_core", rc.summary);
+    return rc;
+}
+
 }  // namespace nexus

@@ -1,0 +1,30 @@
+{
+  "version": "baseline",
+  "timestamp": "1796602828336",
+  "total": 20,
+  "passed": 20,
+  "accuracy": 1,
+  "dimensions": {"comprehension": 1, "representation": 1, "deduction": 1, "induction": 1, "causality": 1, "prediction": 1, "uncertainty": 1, "language": 1, "learning": 1, "metacognition": 1, "stability": 1},
+  "tasks": [
+    {"id": "b01", "dimension": "comprehension", "valid": true, "elapsed_ms": 1.1933, "input": "", "output": "perro es animal.", "reason": "all required terms present"},
+    {"id": "b02", "dimension": "comprehension", "valid": true, "elapsed_ms": 0.6725, "input": "", "output": "gato es animal.", "reason": "all required terms present"},
+    {"id": "b03", "dimension": "comprehension", "valid": true, "elapsed_ms": 0.7775, "input": "que es un quark", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "b04", "dimension": "representation", "valid": true, "elapsed_ms": 0.7145, "input": "", "output": "animal es ser vivo; perro es animal.", "reason": "all required terms present"},
+    {"id": "b05", "dimension": "representation", "valid": true, "elapsed_ms": 0.7977, "input": "", "output": "ser vivo es entidad; animal es ser vivo.", "reason": "all required terms present"},
+    {"id": "b06", "dimension": "deduction", "valid": true, "elapsed_ms": 0.695, "input": "", "output": "Entendido: perro ser ser vivo. He guardado 1 relación nueva.", "reason": "all required terms present"},
+    {"id": "b07", "dimension": "deduction", "valid": true, "elapsed_ms": 1.2658, "input": "es un quark un animal", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "b08", "dimension": "induction", "valid": true, "elapsed_ms": 0.7876, "input": "", "output": "caballo es animal.", "reason": "all required terms present"},
+    {"id": "b09", "dimension": "causality", "valid": true, "elapsed_ms": 0.5726, "input": "", "output": "lluvia causa suelo.", "reason": "all required terms present"},
+    {"id": "b10", "dimension": "causality", "valid": true, "elapsed_ms": 0.4691, "input": "", "output": "lluvia causa suelo.", "reason": "all required terms present"},
+    {"id": "b11", "dimension": "prediction", "valid": true, "elapsed_ms": 0.6112, "input": "", "output": "si lluvia entonces suelo; si lluvia entonces suelo", "reason": "all required terms present"},
+    {"id": "b12", "dimension": "uncertainty", "valid": true, "elapsed_ms": 0.7028, "input": "es el quark un animal", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "b13", "dimension": "uncertainty", "valid": true, "elapsed_ms": 0.4969, "input": "que es la entropia", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "b14", "dimension": "language", "valid": true, "elapsed_ms": 0.4051, "input": "", "output": "perro es animal.", "reason": "all required terms present"},
+    {"id": "b15", "dimension": "language", "valid": true, "elapsed_ms": 0.3818, "input": "", "output": "Entendido: perro ser animal. He guardado 1 relación nueva.", "reason": "all required terms present"},
+    {"id": "b16", "dimension": "learning", "valid": true, "elapsed_ms": 0.4382, "input": "", "output": "zorzal es ave.", "reason": "all required terms present"},
+    {"id": "b17", "dimension": "learning", "valid": true, "elapsed_ms": 0.4214, "input": "", "output": "perro es animal.", "reason": "all required terms present"},
+    {"id": "b18", "dimension": "metacognition", "valid": true, "elapsed_ms": 0.3558, "input": "", "output": "perro es animal.", "reason": "all required terms present"},
+    {"id": "b19", "dimension": "metacognition", "valid": true, "elapsed_ms": 0.4345, "input": "que es un gluon", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "b20", "dimension": "stability", "valid": true, "elapsed_ms": 0.3794, "input": "", "output": "perro es animal.", "reason": "all required terms present"}
+  ]
+}

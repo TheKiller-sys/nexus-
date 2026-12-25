@@ -1,0 +1,20 @@
+{
+  "version": "cognition",
+  "timestamp": "1796512742166",
+  "total": 10,
+  "passed": 10,
+  "accuracy": 1,
+  "dimensions": {"comprehension": 1, "representation": 1, "abstraction": 1, "generalization": 1, "deduction": 1, "induction": 1, "abduction": 1, "causality": 1},
+  "tasks": [
+    {"id": "c01", "dimension": "comprehension", "valid": true, "elapsed_ms": 0.4122, "input": "", "output": "animal es ser vivo; perro es animal; perro es animal.", "reason": "all required terms present"},
+    {"id": "c02", "dimension": "comprehension", "valid": true, "elapsed_ms": 0.3901, "input": "", "output": "animal es ser vivo; gato es animal; gato es animal.", "reason": "all required terms present"},
+    {"id": "c03", "dimension": "representation", "valid": true, "elapsed_ms": 0.4108, "input": "", "output": "Entendido: perro ser vivo. He guardado 1 relación nueva.", "reason": "all required terms present"},
+    {"id": "c04", "dimension": "abstraction", "valid": true, "elapsed_ms": 0.4688, "input": "", "output": "animal es ser vivo; caballo es animal; caballo es animal.", "reason": "all required terms present"},
+    {"id": "c05", "dimension": "generalization", "valid": true, "elapsed_ms": 0.4659, "input": "", "output": "animal es ser vivo; lince es animal; lince es animal.", "reason": "all required terms present"},
+    {"id": "c06", "dimension": "deduction", "valid": true, "elapsed_ms": 0.4517, "input": "", "output": "Entendido: perro ser vivo. He guardado 1 relación nueva.", "reason": "all required terms present"},
+    {"id": "c07", "dimension": "deduction", "valid": true, "elapsed_ms": 0.5695, "input": "es un quark un animal", "output": "no se que es eso", "reason": "all required terms present"},
+    {"id": "c08", "dimension": "induction", "valid": true, "elapsed_ms": 0.4648, "input": "", "output": "animal es ser vivo; caballo es animal; caballo es animal.", "reason": "all required terms present"},
+    {"id": "c09", "dimension": "abduction", "valid": true, "elapsed_ms": 0.401, "input": "", "output": "lluvia causa suelo; lluvia causa suelo; lluvia causa suelo; lluvia causa suelo.", "reason": "all required terms present"},
+    {"id": "c10", "dimension": "causality", "valid": true, "elapsed_ms": 0.4483, "input": "", "output": "si lluvia entonces suelo; si lluvia entonces suelo", "reason": "all required terms present"}
+  ]
+}

@@ -125,6 +125,57 @@ std::vector<Inference> AnalogicalReasoner::transfer(ConceptId source, ConceptId 
     return out;
 }
 
+std::vector<RelationId> AnalogicalReasoner::apply_transfer(ConceptId source, ConceptId target,
+                                                          double minSimilarity) {
+    std::vector<RelationId> created;
+    const Concept* s = store_.find(source);
+    const Concept* t = store_.find(target);
+    if (!s || !t || source == target) return created;
+
+    const double similarity = t->similarity(*s);
+    if (similarity < minSimilarity) return created;
+
+    for (auto rid : store_.out_edges(source)) {
+        const Relation* r = store_.find(rid);
+        if (!r) continue;
+        // Never transfer taxonomic identity: it would be a category error.
+        if (r->kind() == RelationKind::IsA) continue;
+
+        // Skip if the target already has this exact edge.
+        bool present = false;
+        for (auto trid : store_.out_edges(target, r->kind())) {
+            const Relation* tr = store_.find(trid);
+            if (tr && tr->to() == r->to()) {
+                present = true;
+                break;
+            }
+        }
+        if (present) continue;
+
+        // Skip if the relation would contradict something already stored.
+        bool contradicts = false;
+        for (auto trid : store_.out_edges(target, RelationKind::Opposite)) {
+            const Relation* tr = store_.find(trid);
+            if (tr && tr->to() == r->to()) {
+                contradicts = true;
+                break;
+            }
+        }
+        if (contradicts) continue;
+
+        Relation transferred = Relation::create(
+            target, r->to(), r->kind(),
+            Provenance::inference("analogical:transfer from #" +
+                                  std::to_string(source.value())));
+        transferred.set_label(r->label());
+        // Discounted: an analogy is suggestive, not proof.
+        transferred.confidence() = Confidence::from_evidence(similarity * 0.8 * 2.0, 0.0);
+        transferred.confidence().value = std::clamp(similarity * 0.8, 0.0, 0.95);
+        created.push_back(store_.add(std::move(transferred)).id());
+    }
+    return created;
+}
+
 std::vector<Inference> AnalogicalReasoner::solve_analogy(ConceptId a, ConceptId b, ConceptId c,
                                                          std::size_t limit) const {
     std::vector<Inference> out;

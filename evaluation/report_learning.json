@@ -1,0 +1,15 @@
+{
+  "version": "learning",
+  "timestamp": "1796512742172",
+  "total": 5,
+  "passed": 5,
+  "accuracy": 1,
+  "dimensions": {"learning_from_zero": 1, "generalization_limited": 1, "transfer": 1, "incremental": 1, "retention": 1},
+  "tasks": [
+    {"id": "l01", "dimension": "learning_from_zero", "valid": true, "elapsed_ms": 0.3951, "input": "", "output": "zorzal es ave; zorzal es ave.", "reason": "all required terms present"},
+    {"id": "l02", "dimension": "generalization_limited", "valid": true, "elapsed_ms": 0.4319, "input": "", "output": "animal es ser vivo; tejón es animal; tejón es animal.", "reason": "all required terms present"},
+    {"id": "l03", "dimension": "transfer", "valid": true, "elapsed_ms": 0.3845, "input": "", "output": "camion es vehiculo; camion es vehiculo.", "reason": "all required terms present"},
+    {"id": "l04", "dimension": "incremental", "valid": true, "elapsed_ms": 0.3776, "input": "", "output": "animal es ser vivo; gato es animal; gato es animal.", "reason": "all required terms present"},
+    {"id": "l05", "dimension": "retention", "valid": true, "elapsed_ms": 0.4365, "input": "", "output": "animal es ser vivo; perro es animal; perro es animal; caballo es animal; caballo es animal.", "reason": "all required terms present"}
+  ]
+}

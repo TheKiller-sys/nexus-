@@ -35,6 +35,7 @@ struct EvidenceTag {};
 struct EpisodeTag {};
 struct ProcedureTag {};
 struct TraceTag {};
+struct RuleTag {};
 
 using ConceptId = Id<ConceptTag>;
 using RelationId = Id<RelationTag>;
@@ -43,6 +44,7 @@ using EvidenceId = Id<EvidenceTag>;
 using EpisodeId = Id<EpisodeTag>;
 using ProcedureId = Id<ProcedureTag>;
 using TraceId = Id<TraceTag>;
+using RuleId = Id<RuleTag>;
 
 /// Process-wide monotonically increasing id generator. Subsystems share it so
 /// every atom in the system has a globally unique identity.

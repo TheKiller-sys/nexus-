@@ -192,3 +192,58 @@ NEXUS_TEST(semantic_engine_interpret_text_multiple_sentences) {
     const auto frames = engine.interpret_text("El perro come. El gato duerme.");
     CHECK_EQ(frames.size(), static_cast<std::size_t>(2));
 }
+
+NEXUS_TEST(lexicon_learn_word_registers_new_noun) {
+    Lexicon lexicon;
+    CHECK(!lexicon.lookup("glifo").learned);
+    const bool isNew = lexicon.learn_word("glifo", PartOfSpeech::Noun, 0.3);
+    CHECK(isNew);
+    CHECK(lexicon.lookup("glifo").learned);
+    CHECK(lexicon.lookup("glifo").pos == PartOfSpeech::Noun);
+    CHECK_EQ(lexicon.learned_size(), static_cast<std::size_t>(1));
+}
+
+NEXUS_TEST(lexicon_learn_word_never_overrides_seed) {
+    Lexicon lexicon;
+    // "perro" is a seed noun; learn_word must not touch it.
+    const bool isNew = lexicon.learn_word("perro", PartOfSpeech::Verb, 0.9);
+    CHECK(!isNew);
+    CHECK(lexicon.lookup("perro").pos == PartOfSpeech::Noun);
+    CHECK(!lexicon.lookup("perro").learned);
+}
+
+NEXUS_TEST(lexicon_learn_word_reinforces_learned_entry) {
+    Lexicon lexicon;
+    lexicon.learn_word("glifo", PartOfSpeech::Noun, 0.3);
+    const double before = lexicon.lookup("glifo").frequency;
+    lexicon.learn_word("glifo", PartOfSpeech::Noun, 0.2);
+    CHECK_GT(lexicon.lookup("glifo").frequency, before);
+}
+
+NEXUS_TEST(lexicon_serialize_round_trip_preserves_learned) {
+    Lexicon lexicon;
+    lexicon.learn_word("glifo", PartOfSpeech::Noun, 0.4);
+    lexicon.learn_word("ritual", PartOfSpeech::Adjective, 0.3);
+    const std::string blob = lexicon.serialize_learned();
+
+    Lexicon reloaded;
+    reloaded.deserialize_learned(blob);
+    CHECK(reloaded.lookup("glifo").learned);
+    CHECK(reloaded.lookup("glifo").pos == PartOfSpeech::Noun);
+    CHECK(reloaded.lookup("ritual").learned);
+    CHECK_EQ(reloaded.learned_size(), static_cast<std::size_t>(2));
+    // Seeds are still intact after deserialization.
+    CHECK(reloaded.lookup("perro").pos == PartOfSpeech::Noun);
+    CHECK(!reloaded.lookup("perro").learned);
+}
+
+NEXUS_TEST(semantic_engine_learn_unresolved_registers_syntactic_roles) {
+    AtomStore store;
+    SemanticEngine engine(store);
+    // "artefacto" and "ritual" are not in the seed lexicon.
+    const auto frame = engine.interpret("el glifo es un artefacto ritual");
+    const std::size_t learned = engine.learn_unresolved(frame);
+    // At least one word from the sentence must have been registered.
+    CHECK_GT(learned, static_cast<std::size_t>(0));
+    CHECK_GT(engine.learned_lexicon_size(), static_cast<std::size_t>(0));
+}

@@ -3,6 +3,7 @@
 #include "cognitive_atoms/atom_store.hpp"
 #include "core/types.hpp"
 #include "infrastructure/config.hpp"
+#include "self_organizing_cognition/problem_shape.hpp"
 
 #include <string>
 #include <vector>
@@ -18,6 +19,9 @@ struct Alternative {
     double risk{0.0};
     double confidence{0.0};
     double cost{0.0};
+    /// How many concepts would have to be revised to adopt this alternative.
+    /// Higher means more invasive, which the maintainability criterion penalizes.
+    double impact{0.0};
 };
 
 /// The decision the engine reached, with the reasoning that produced it.
@@ -55,12 +59,29 @@ public:
 
     [[nodiscard]] double risk_aversion() const noexcept { return riskAversion_; }
 
+    /// Adapts the weighting profile to the problem shape. Classification
+    /// prioritizes confidence, Prediction prioritizes risk, Discovery
+    /// prioritizes novelty, Explanation prioritizes causal coverage. The chosen
+    /// profile is recorded in Decision::rationale so the decision is auditable.
+    void adapt_criteria(ProblemShape shape);
+
+    /// Name of the currently active profile.
+    [[nodiscard]] const std::string& active_profile() const noexcept { return profile_; }
+
 private:
     [[nodiscard]] double utility(const Alternative& alt) const;
 
     AtomStore& store_;
     Config config_;
     double riskAversion_{0.5};
+
+    // Active weighting profile. Set by adapt_criteria(); defaults to the
+    // balanced profile so behaviour is unchanged until a shape is known.
+    std::string profile_{"equilibrado"};
+    double weightConfidence_{1.0};
+    double weightRisk_{0.5};
+    double weightCost_{0.3};
+    double weightImpact_{0.3};
 };
 
 }  // namespace nexus

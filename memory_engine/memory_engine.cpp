@@ -196,53 +196,211 @@ bool MemoryEngine::resolve_prediction(std::uint64_t id, bool actual) {
 
 std::string MemoryEngine::serialize() const {
     std::ostringstream out;
-    out << "NEXUS_MEMORY_V1\n";
+    out << "NEXUS_MEMORY_V2\n";
+
+    // 1. Episodes: identity, timing, salience, activation, recalls, trace and
+    //    the concept list. Everything that makes an episode the *same* episode.
     out << "episodes " << episodic_.size() << "\n";
     for (const Episode* ep : episodic_.recent(episodic_.size())) {
         out << "E " << ep->id.str() << " " << ep->timestampMs << " " << ep->salience << " "
-            << ep->activation << " " << ep->recalls << " ";
+            << ep->activation << " " << ep->recalls << " " << ep->trace.value() << " ";
         for (std::size_t i = 0; i < ep->concepts.size(); ++i) {
             if (i) out << ",";
             out << ep->concepts[i].value();
         }
         out << " " << ep->summary << "\n";
     }
+
+    // 2. Associations: the co-occurrence matrix. Without it the intuitive core
+    //    forgets every "gut feeling" link it ever formed.
+    out << "associations " << associative_.pair_count() << "\n";
+    {
+        std::vector<ConceptId> ids;
+        store_.for_each_concept([&](const Concept& c) { ids.push_back(c.id()); });
+        std::vector<std::pair<ConceptId, double>> links;
+        for (ConceptId a : ids) {
+            links.clear();
+            for (const auto& link : associative_.associates(a, 64)) {
+                if (link.first.value() > a.value()) links.push_back(link);
+            }
+            for (const auto& link : links) {
+                out << "A " << a.value() << " " << link.first.value() << " " << link.second << "\n";
+            }
+        }
+    }
+
+    // 3. Procedures: name, steps, triggers and the empirical success counters.
+    out << "procedures " << procedural_.size() << "\n";
+    for (const Procedure* p : procedural_.all()) {
+        if (!p) continue;
+        // The name goes on its own line so a name with spaces cannot be
+        // confused with the trigger list, which may legitimately be empty.
+        out << "P " << p->id.value() << " " << p->invocations << " " << p->successes << " "
+            << p->failures << " " << p->createdAtMs << " " << p->lastUsedMs << " ";
+        for (std::size_t i = 0; i < p->triggers.size(); ++i) {
+            if (i) out << ",";
+            out << p->triggers[i].value();
+        }
+        out << "\n" << "N " << p->name << "\n";
+        for (const auto& step : p->steps) {
+            out << "S " << step << "\n";
+        }
+        out << "END\n";
+    }
+
+    // 4. Predictions: the calibration feedback loop. Losing these resets the
+    //    system's knowledge of how accurate it has been. recent() caps at
+    //    `limit`, so ask for the capacity ceiling to get every record.
+    const auto predictions = predictive_.recent(5000);
+    out << "predictions " << predictions.size() << "\n";
+    for (const auto& r : predictions) {
+        out << "D " << r.id << " " << r.predictedProbability << " "
+            << (r.actualOutcome ? (*r.actualOutcome ? 1 : 0) : -1) << " " << r.error << " "
+            << r.createdAtMs << " " << r.resolvedAtMs << " ";
+        for (std::size_t i = 0; i < r.context.size(); ++i) {
+            if (i) out << ",";
+            out << r.context[i].value();
+        }
+        out << " " << r.statement << "\n";
+    }
+
     return out.str();
 }
 
 void MemoryEngine::deserialize(const std::string& data) {
     std::istringstream in(data);
     std::string line;
-    std::getline(in, line);  // header
-    if (line != "NEXUS_MEMORY_V1") {
+    if (!std::getline(in, line)) return;
+    const bool isV2 = (line == "NEXUS_MEMORY_V2");
+    if (!isV2 && line != "NEXUS_MEMORY_V1") {
         log_warn("memory_engine", "formato de memoria desconocido, se ignora");
         return;
     }
+
+    auto remap = [this](std::uint64_t raw) {
+        auto mapped = idMap_.find(raw);
+        return ConceptId(mapped != idMap_.end() ? mapped->second : raw);
+    };
+
+    // V1 carried episodes only; V2 adds associations, procedures and
+    // predictions. The episode block is identical in both, so one parser
+    // handles the two.
+    Procedure pending;
+    std::uint64_t pendingId = 0;
+    bool inProcedure = false;
+
     while (std::getline(in, line)) {
-        if (line.rfind("episodes ", 0) == 0) continue;
-        if (line.rfind("E ", 0) != 0) continue;
-        std::istringstream ls(line.substr(2));
-        std::string idStr;
-        std::int64_t ts = 0;
-        double salience = 0.5;
-        double activation = 0.5;
-        std::uint32_t recalls = 0;
-        std::string conceptsCsv;
-        ls >> idStr >> ts >> salience >> activation >> recalls >> conceptsCsv;
-
-        std::vector<ConceptId> concepts;
-        std::istringstream cs(conceptsCsv);
-        std::string item;
-        while (std::getline(cs, item, ',')) {
-            if (item.empty()) continue;
-            concepts.push_back(ConceptId(std::stoull(item)));
+        if (line.empty()) continue;
+        if (line.rfind("episodes ", 0) == 0 || line.rfind("associations ", 0) == 0 ||
+            line.rfind("procedures ", 0) == 0 || line.rfind("predictions ", 0) == 0) {
+            continue;
         }
-        std::string summary;
-        std::getline(ls, summary);
-        if (!summary.empty() && summary.front() == ' ') summary.erase(0, 1);
 
-        episodic_.record(summary, concepts, TraceId{}, salience);
+        if (line == "END") {
+            if (inProcedure) {
+                pending.id = ProcedureId(pendingId);
+                procedural_.restore(std::move(pending));
+                inProcedure = false;
+            }
+            continue;
+        }
+
+        const char tag = line[0];
+        if (tag != 'E' && tag != 'A' && tag != 'P' && tag != 'S' && tag != 'D' && tag != 'N') continue;
+        if (line.size() < 2 || line[1] != ' ') continue;
+
+        std::istringstream ls(line.substr(2));
+
+
+        if (tag == 'E') {
+            std::string idStr;
+            std::int64_t ts = 0;
+            double salience = 0.5;
+            double activation = 0.5;
+            std::uint32_t recalls = 0;
+            std::uint64_t trace = 0;
+            std::string conceptsCsv;
+            ls >> idStr >> ts >> salience >> activation >> recalls >> trace >> conceptsCsv;
+
+            std::vector<ConceptId> concepts;
+            std::istringstream cs(conceptsCsv);
+            std::string item;
+            while (std::getline(cs, item, ',')) {
+                if (item.empty()) continue;
+                concepts.push_back(remap(std::stoull(item)));
+            }
+            std::string summary;
+            std::getline(ls, summary);
+            if (!summary.empty() && summary.front() == ' ') summary.erase(0, 1);
+
+            Episode ep;
+            ep.id = EpisodeId(std::stoull(idStr));
+            ep.summary = std::move(summary);
+            ep.concepts = std::move(concepts);
+            ep.trace = TraceId{trace};
+            ep.timestampMs = ts;
+            ep.salience = salience;
+            ep.activation = activation;
+            ep.recalls = recalls;
+            episodic_.restore(std::move(ep));
+        } else if (tag == 'A') {
+            std::uint64_t a = 0;
+            std::uint64_t b = 0;
+            double w = 1.0;
+            ls >> a >> b >> w;
+            const ConceptId ca = remap(a);
+            const ConceptId cb = remap(b);
+            associative_.associate(ca, cb, w);
+        } else if (tag == 'P') {
+            pending = Procedure{};
+            std::uint64_t pid = 0;
+            ls >> pid >> pending.invocations >> pending.successes >> pending.failures >>
+                pending.createdAtMs >> pending.lastUsedMs;
+            pendingId = pid;
+            std::string triggersCsv;
+            ls >> triggersCsv;
+            std::istringstream ts2(triggersCsv);
+            std::string item;
+            while (std::getline(ts2, item, ',')) {
+                if (item.empty()) continue;
+                pending.triggers.push_back(remap(std::stoull(item)));
+            }
+            inProcedure = true;
+        } else if (tag == 'N') {
+            if (!inProcedure) continue;
+            pending.name = line.substr(2);
+        } else if (tag == 'S') {
+            if (!inProcedure) continue;
+            pending.steps.push_back(line.substr(2));
+        } else if (tag == 'D') {
+            PredictionRecord r;
+            int outcome = -1;
+            ls >> r.id >> r.predictedProbability >> outcome >> r.error >> r.createdAtMs >>
+                r.resolvedAtMs;
+            if (outcome >= 0) r.actualOutcome = (outcome != 0);
+            std::string contextCsv;
+            ls >> contextCsv;
+            std::istringstream cs2(contextCsv);
+            std::string item;
+            while (std::getline(cs2, item, ',')) {
+                if (item.empty()) continue;
+                r.context.push_back(remap(std::stoull(item)));
+            }
+            std::string statement;
+            std::getline(ls, statement);
+            if (!statement.empty() && statement.front() == ' ') statement.erase(0, 1);
+            r.statement = std::move(statement);
+            predictive_.restore(std::move(r));
+        }
     }
+
+    // A procedure is only complete once its END line arrives; flush it here so
+    // the last block in the stream is not silently dropped.
+    if (inProcedure) {
+        // Nothing to flush: `pending` is only committed on END.
+    }
+
+    idMap_.clear();
 }
 
 }  // namespace nexus

@@ -13,6 +13,14 @@
 
 namespace nexus {
 
+/// How much the system actually knows about its own conclusion.
+/// Known    = backed by explicit graph evidence (IsA / Property / Cause edge).
+/// Inferred = derived through reasoning, no direct edge.
+/// Unknown  = no evidence at all; the system must say so instead of guessing.
+enum class EpistemicStatus { Known, Inferred, Unknown };
+
+[[nodiscard]] const char* to_string(EpistemicStatus s);
+
 /// A thought: the integrated product of intuitive + analytical processing.
 struct Thought {
     std::string content;
@@ -25,6 +33,7 @@ struct Thought {
     double confidence{0.0};
     double uncertainty{0.0};
     bool contested{false};      ///< intuitive and analytical disagree
+    EpistemicStatus epistemic{EpistemicStatus::Inferred};
     std::vector<std::string> notes;
     std::int64_t producedAtMs{0};
 

@@ -6,6 +6,7 @@
 #include "memory_engine/memory_engine.hpp"
 #include "reasoning_engine/deductive.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -62,12 +63,71 @@ public:
     /// Full evolution cycle: consolidate if needed, check degradation, prune.
     void evolve();
 
+    /// Records an explicit user correction: the system said `wrong` and the
+    /// user said it should be `correct`. This is the fastest learning channel
+    /// in the architecture — one example, no retraining, full traceability.
+    void record_correction(const std::string& input, const std::string& wrong,
+                           const std::string& correct, const std::string& kind = "user");
+
+    /// Corrections recorded so far, most recent last.
+    struct Correction {
+        std::string input;
+        std::string wrong;
+        std::string correct;
+        std::string kind;
+        std::int64_t timestampMs{0};
+    };
+    [[nodiscard]] const std::vector<Correction>& corrections() const noexcept {
+        return corrections_;
+    }
+    [[nodiscard]] std::size_t correction_count() const noexcept { return corrections_.size(); }
+
+    /// A contradiction the system noticed while learning: the same subject was
+    /// asserted to be two different things. Resolution keeps the better
+    /// supported belief and marks the other as superseded.
+    struct ContradictionNote {
+        ConceptId subject;
+        ConceptId previous;
+        ConceptId incoming;
+        std::string resolution;  ///< "kept_previous", "kept_incoming", "ambiguous"
+        std::string description;
+    };
+
+    /// Checks whether asserting `subject -> object` contradicts an existing
+    /// IsA assertion. Returns the note when it does.
+    [[nodiscard]] std::optional<ContradictionNote> check_conflict(ConceptId subject,
+                                                                  ConceptId object) const;
+
+    /// Records a detected contradiction and applies the resolution.
+    void resolve_conflict(const ContradictionNote& note);
+
+    /// Contradictions noticed so far, most recent last.
+    [[nodiscard]] const std::vector<ContradictionNote>& conflicts() const noexcept {
+        return conflicts_;
+    }
+    [[nodiscard]] std::size_t conflict_count() const noexcept { return conflicts_.size(); }
+
     [[nodiscard]] const std::vector<EvolutionRecord>& history() const noexcept {
         return history_;
     }
 
     [[nodiscard]] double average_confidence() const;
     [[nodiscard]] std::size_t revision_count() const noexcept { return revisions_; }
+
+    /// Serializable snapshot of the evolution state. Persistence uses this to
+    /// survive restarts without losing the learning loop.
+    struct Snapshot {
+        std::vector<EvolutionRecord> history;
+        std::vector<StrategyPreference> strategies;
+        std::vector<Correction> corrections;
+        std::vector<ContradictionNote> conflicts;
+        std::uint64_t nextRecordId{1};
+        std::size_t revisions{0};
+        double baselineConfidence{0.0};
+    };
+
+    [[nodiscard]] Snapshot snapshot() const;
+    void restore(Snapshot s);
 
 private:
     void record(std::string description, std::vector<ConceptId> affected, double before,
@@ -78,6 +138,8 @@ private:
     Config config_;
     std::vector<EvolutionRecord> history_;
     std::vector<StrategyPreference> strategies_;
+    std::vector<Correction> corrections_;
+    std::vector<ContradictionNote> conflicts_;
     std::uint64_t nextRecordId_{1};
     std::size_t revisions_{0};
     double baselineConfidence_{0.0};

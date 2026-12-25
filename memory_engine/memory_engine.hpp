@@ -11,6 +11,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace nexus {
@@ -79,10 +80,19 @@ public:
     [[nodiscard]] const ProceduralMemory& procedural() const noexcept { return procedural_; }
     [[nodiscard]] const PredictiveMemory& predictive() const noexcept { return predictive_; }
 
-    /// Serializes the whole memory to a simple line-based format. Intended for
-    /// persistence before a full SQLite backend lands.
+    /// Serializes the whole memory to a line-based format. Covers all five
+    /// subsystems: episodes, associations, procedures and predictions. Semantic
+    /// memory wraps the AtomStore, which Nexus::save() already serializes, so it
+    /// needs no separate block here.
     [[nodiscard]] std::string serialize() const;
     void deserialize(const std::string& data);
+
+    /// Provides the old-id -> new-id mapping produced while reloading the atom
+    /// store, so episodes restored afterwards point at live concepts instead of
+    /// dangling ids. Cleared automatically after the next deserialize().
+    void set_id_remap(const std::unordered_map<std::uint64_t, std::uint64_t>& remap) {
+        idMap_ = remap;
+    }
 
 private:
     AtomStore& store_;
@@ -93,6 +103,7 @@ private:
     ProceduralMemory procedural_;
     PredictiveMemory predictive_;
     std::uint64_t consolidationCounter_{0};
+    std::unordered_map<std::uint64_t, std::uint64_t> idMap_;
 };
 
 }  // namespace nexus

@@ -2,6 +2,7 @@
 
 #include "infrastructure/clock.hpp"
 #include "infrastructure/log.hpp"
+#include "self_organizing_cognition/problem_shape.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -18,6 +19,13 @@ const char* to_string(ProblemShape shape) noexcept {
         case ProblemShape::Discovery: return "discovery";
         case ProblemShape::Verification: return "verification";
         case ProblemShape::Definition: return "definition";
+        case ProblemShape::Generalization: return "generalization";
+        case ProblemShape::ArchitecturalAnalysis: return "architectural_analysis";
+        case ProblemShape::CodeComprehension: return "code_comprehension";
+        case ProblemShape::ModificationImpact: return "modification_impact";
+        case ProblemShape::Synthesis: return "synthesis";
+        case ProblemShape::Diagnosis: return "diagnosis";
+        case ProblemShape::Planning: return "planning";
     }
     return "unknown";
 }
@@ -32,8 +40,47 @@ ProblemShape SelfOrganizingCognition::classify(const std::vector<ConceptId>& see
 
     auto has = [&](const char* needle) { return lower.find(needle) != std::string::npos; };
 
+    if (has("por que falla") || has("diagnostica") || has("que error") || has("causa del fallo")) {
+        return ProblemShape::Diagnosis;
+    }
     if (has("por que") || has("que causa") || has("explica")) return ProblemShape::Explanation;
     if (has("que pasara") || has("que pasaria") || has("predecir")) return ProblemShape::Prediction;
+
+    // §7.1: shapes de ingeniería. Van antes que las lingüísticas porque sus
+    // disparadores son más específicos y no deben caer en "que es".
+    if (has("arquitectura") || has("estructura del proyecto") || has("como esta organizado") ||
+        has("analiza el proyecto") || has("analizar el proyecto")) {
+        return ProblemShape::ArchitecturalAnalysis;
+    }
+    if (has("que hace") || has("que responsabilidad") || has("comprende el componente") ||
+        has("explica el componente")) {
+        return ProblemShape::CodeComprehension;
+    }
+    if (has("que se rompe") || has("que afecta") || has("impacto de cambiar") ||
+        has("si cambio") || has("que depende de")) {
+        return ProblemShape::ModificationImpact;
+    }
+    // §A: peticiones de código en lenguaje coloquial. Sin estos disparadores
+    // "dame un script que cuente del 1 al 10" caía en el ciclo definicional y
+    // agotaba el presupuesto de recuerdo en vez de llegar al deriver.
+    if (has("genera codigo") || has("escribe codigo") || has("genera una funcion") ||
+        has("escribe una funcion") || has("sintetiza") || has("script") ||
+        has("programa que") || has("programa en") || has("funcion que") ||
+        has("hazme un") || has("hazme una") || has("crea un script") ||
+        has("crea una funcion") || has("codigo que") || has("codigo en")) {
+        return ProblemShape::Synthesis;
+    }
+    if (has("plan") || has("como hago para") || has("como implemento") || has("pasos para")) {
+        return ProblemShape::Planning;
+    }
+
+    if (has("por que falla") || has("diagnostica") || has("que error") || has("causa del fallo")) {
+        return ProblemShape::Diagnosis;
+    }
+
+    if (has("en comun") || has("comparten") || has("generaliza") || has("principio comun")) {
+        return ProblemShape::Generalization;
+    }
     if (has("diferencia") || has("se parece") || has("compara")) return ProblemShape::Comparison;
     if (has("que es") || has("define") || has("definicion")) return ProblemShape::Definition;
     if (has("es cierto") || has("es verdad") || has("verifica")) return ProblemShape::Verification;
@@ -118,6 +165,57 @@ CognitiveRoute SelfOrganizingCognition::plan(ProblemShape shape) const {
             route.useAnalytical = true;
             route.budgetMs = 1500;
             route.rationale = "definir es una consulta directa al grafo";
+            break;
+        case ProblemShape::Generalization:
+            route.modes = {Inference::Mode::Inductive, Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 3000;
+            route.rationale = "generalizar requiere inducción sobre los casos observados";
+            break;
+        // --- §7.2: rutas de ingeniería. No pasan por el ciclo definicional:
+        // el trabajo lo hacen los motores estructurales, no la intuición.
+        case ProblemShape::ArchitecturalAnalysis:
+            route.modes = {Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 12000;
+            route.rationale = "analizar arquitectura exige el modelo estructural del proyecto";
+            break;
+        case ProblemShape::CodeComprehension:
+            route.modes = {Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 6000;
+            route.rationale = "comprender codigo exige el IR, no el grafo de conceptos";
+            break;
+        case ProblemShape::ModificationImpact:
+            route.modes = {Inference::Mode::Causal, Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 8000;
+            route.rationale = "el impacto de un cambio se propaga por dependencias reales";
+            break;
+        case ProblemShape::Synthesis:
+            route.modes = {Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 10000;
+            route.rationale = "sintetizar exige composicion y verificacion, no intuicion";
+            break;
+        case ProblemShape::Diagnosis:
+            route.modes = {Inference::Mode::Abductive, Inference::Mode::Causal};
+            route.useIntuitive = true;
+            route.useAnalytical = true;
+            route.budgetMs = 9000;
+            route.rationale = "diagnosticar exige varias hipotesis causales en paralelo";
+            break;
+        case ProblemShape::Planning:
+            route.modes = {Inference::Mode::Deductive};
+            route.useIntuitive = false;
+            route.useAnalytical = true;
+            route.budgetMs = 7000;
+            route.rationale = "planificar exige un grafo de dependencias coherente";
             break;
         case ProblemShape::Unknown:
             route.modes = {Inference::Mode::Deductive, Inference::Mode::Abductive,
@@ -210,6 +308,28 @@ std::string SelfOrganizingCognition::efficiency_report() const {
     }
     if (stats_.empty()) out << "  (sin ciclos registrados)\n";
     return out.str();
+}
+
+SelfOrganizingCognition::Snapshot SelfOrganizingCognition::snapshot() const {
+    Snapshot s;
+    s.stats.reserve(stats_.size());
+    for (const auto& [shape, stat] : stats_) {
+        s.stats.emplace_back(shape, std::make_pair(stat.count,
+                                                   std::make_pair(stat.successes, stat.totalMs)));
+    }
+    return s;
+}
+
+void SelfOrganizingCognition::restore(Snapshot s) {
+    stats_.clear();
+    stats_.reserve(s.stats.size());
+    for (const auto& [shape, packed] : s.stats) {
+        CycleStat stat;
+        stat.count = packed.first;
+        stat.successes = packed.second.first;
+        stat.totalMs = packed.second.second;
+        stats_.emplace_back(shape, stat);
+    }
 }
 
 }  // namespace nexus

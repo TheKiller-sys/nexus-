@@ -1,6 +1,7 @@
 #include "semantic_engine/lexicon.hpp"
 
 #include <algorithm>
+#include <sstream>
 
 namespace nexus {
 
@@ -181,6 +182,8 @@ void Lexicon::seed_common() {
         {"pertenece", "pertenecer"}, {"pertenecen", "pertenecer"},
         {"contiene", "contener"}, {"contienen", "contener"},
         {"tiene", "tener"},    {"tienen", "tener"},   {"tuvo", "tener"},
+        {"bombea", "bombear"}, {"bombean", "bombear"},
+        {"impulsa", "impulsar"}, {"impulsan", "impulsar"},
     };
     for (const auto& c : conjugations) {
         add(c.surface, PartOfSpeech::Verb, {}, c.lemma);
@@ -225,6 +228,86 @@ LexEntry Lexicon::lookup(const std::string& lower) const {
 
 void Lexicon::add(std::string lower, LexEntry entry) {
     entries_[std::move(lower)] = std::move(entry);
+}
+
+bool Lexicon::learn_word(const std::string& lower, PartOfSpeech pos, double confidence_boost) {
+    if (lower.empty()) return false;
+    auto it = entries_.find(lower);
+    if (it != entries_.end()) {
+        // Seeds are immutable: once a word is part of the closed class or the
+        // common vocabulary it must not be reclassified by runtime input.
+        if (!it->second.learned) return false;
+        it->second.frequency = std::min(1.0, it->second.frequency + confidence_boost);
+        // A reinforced word that keeps appearing in the same role becomes more
+        // confident; if the new POS disagrees the entry keeps its original POS
+        // but loses frequency mass (evidence of instability).
+        if (it->second.pos != pos) {
+            it->second.frequency = std::max(0.0, it->second.frequency - confidence_boost * 0.5);
+        }
+        return false;
+    }
+    LexEntry e;
+    e.lemma = lower;
+    e.pos = pos;
+    e.frequency = std::clamp(confidence_boost, 0.0, 1.0);
+    e.learned = true;
+    entries_[lower] = std::move(e);
+    return true;
+}
+
+std::string Lexicon::serialize_learned() const {
+    std::ostringstream out;
+    std::size_t count = 0;
+    for (const auto& [word, entry] : entries_) {
+        if (entry.learned) ++count;
+    }
+    out << count << "\n";
+    for (const auto& [word, entry] : entries_) {
+        if (!entry.learned) continue;
+        out << word << "|" << to_string(entry.pos) << "|" << entry.frequency << "\n";
+    }
+    return out.str();
+}
+
+void Lexicon::deserialize_learned(const std::string& blob) {
+    std::istringstream in(blob);
+    std::string line;
+    if (!std::getline(in, line)) return;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+        std::istringstream ls(line);
+        std::string word, posStr, freqStr;
+        if (!std::getline(ls, word, '|')) continue;
+        if (!std::getline(ls, posStr, '|')) continue;
+        if (!std::getline(ls, freqStr, '|')) continue;
+        if (word.empty()) continue;
+        PartOfSpeech pos = PartOfSpeech::Unknown;
+        for (int i = 0; i <= static_cast<int>(PartOfSpeech::Punctuation); ++i) {
+            auto candidate = static_cast<PartOfSpeech>(i);
+            if (posStr == to_string(candidate)) { pos = candidate; break; }
+        }
+        double freq = 0.3;
+        try { freq = std::stod(freqStr); } catch (...) { continue; }
+        auto it = entries_.find(word);
+        if (it != entries_.end()) {
+            // Never override a seed.
+            if (!it->second.learned) continue;
+        }
+        LexEntry e;
+        e.lemma = word;
+        e.pos = pos;
+        e.frequency = std::clamp(freq, 0.0, 1.0);
+        e.learned = true;
+        entries_[word] = std::move(e);
+    }
+}
+
+std::size_t Lexicon::learned_size() const noexcept {
+    std::size_t n = 0;
+    for (const auto& [word, entry] : entries_) {
+        if (entry.learned) ++n;
+    }
+    return n;
 }
 
 bool Lexicon::is_stopword(const std::string& lower) const {

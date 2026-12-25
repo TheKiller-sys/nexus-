@@ -1,0 +1,20 @@
+{
+  "version": "conceptual_synthesis",
+  "timestamp": "1796528875756",
+  "total": 10,
+  "passed": 10,
+  "accuracy": 1,
+  "dimensions": {"conceptual_synthesis": 1},
+  "tasks": [
+    {"id": "cs01", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 2.0359, "input": "cuenta del 1 al 10", "output": "i = 1\nwhile (i <= 10):\n    print(i)\n    i = (i + 1)\n", "reason": ""},
+    {"id": "cs02", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.9098, "input": "cuenta del 1 al 10", "output": "for (let i = 1; (i <= 10); i = (i + 1)) {\n  console.log(i);\n}\n", "reason": ""},
+    {"id": "cs03", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.8094, "input": "suma los numeros pares del 1 al 10", "output": "suma = 0\ni = 1\nwhile (i <= 10):\n    suma = (suma + i)\n    i = (i + 1)\nprint(suma)\nif (patient > 10):\n    print(patient)\n", "reason": ""},
+    {"id": "cs04", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.6172, "input": "si edad >= 18 imprime adulto", "output": "if (edad > 18):\n    print(\"adulto\")\nelse:\n    print(\"no positivo\")\n", "reason": ""},
+    {"id": "cs05", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.5825, "input": "suma los numeros del 1 al 100", "output": "suma = 0\ni = 1\nwhile (i <= 100):\n    suma = (suma + i)\n    i = (i + 1)\nprint(suma)\n", "reason": ""},
+    {"id": "cs06", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.5568, "input": "filtra los mayores que 5", "output": "if (patient > 5):\n    print(patient)\n", "reason": ""},
+    {"id": "cs07", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.7238, "input": "lee un numero y di si es positivo", "output": "agent = int(input())()\n", "reason": ""},
+    {"id": "cs08", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.5225, "input": "multiplica cada elemento por 2", "output": "patient = (patient * 2)\n", "reason": ""},
+    {"id": "cs09", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.5867, "input": "escribe un servidor http con websockets", "output": "<compose: la intencion solo pide una operacion generica sobre palabras que no conozco; no compongo sobre supuestos>", "reason": ""},
+    {"id": "cs10", "dimension": "conceptual_synthesis", "valid": true, "elapsed_ms": 0.5629, "input": "ordena alfabeticamente una lista", "output": "<compose: intencion no accionable>", "reason": ""}
+  ]
+}

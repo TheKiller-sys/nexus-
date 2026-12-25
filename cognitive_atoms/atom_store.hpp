@@ -4,6 +4,7 @@
 #include "cognitive_atoms/evidence.hpp"
 #include "cognitive_atoms/hypothesis.hpp"
 #include "cognitive_atoms/relation.hpp"
+#include "cognitive_atoms/rule.hpp"
 #include "core/types.hpp"
 
 #include <functional>
@@ -19,11 +20,12 @@ namespace nexus {
 /// Result of a contradiction scan between two concepts or relations.
 struct Contradiction {
     enum class Type {
-        ConflictingProperty,   ///< A has property P and not-P
-        CyclicIsA,             ///< A is-a B and B is-a A
-        ConflictingRelation,   ///< same edge asserted with opposite polarity
-        DuplicateConcept,      ///< two concepts with near identical identity
-        EvidenceConflict,      ///< evidence supports and refutes equally
+        ConflictingProperty,        ///< A has property P and not-P
+        CyclicIsA,                  ///< A is-a B and B is-a A
+        ConflictingRelation,        ///< same edge asserted with opposite polarity
+        DuplicateConcept,           ///< two concepts with near identical identity
+        EvidenceConflict,           ///< evidence supports and refutes equally
+        MutuallyExclusiveCategories ///< A is-a X and A is-a Y where X Opposite Y
     };
 
     Type type{Type::ConflictingProperty};
@@ -50,6 +52,12 @@ public:
     [[nodiscard]] const Concept* find(ConceptId id) const;
     [[nodiscard]] Concept* find_by_canonical(const std::string& canonical);
     [[nodiscard]] const Concept* find_by_canonical(const std::string& canonical) const;
+
+    /// Looks up a concept by (canonical, sense). Empty sense_id behaves like
+    /// find_by_canonical. Used to address a specific sense of a polysemous word.
+    [[nodiscard]] Concept* find_by_sense(const std::string& canonical, const std::string& sense_id);
+    [[nodiscard]] const Concept* find_by_sense(const std::string& canonical,
+                                               const std::string& sense_id) const;
     [[nodiscard]] std::vector<ConceptId> find_by_name(const std::string& name) const;
     bool remove(ConceptId id);
 
@@ -87,6 +95,16 @@ public:
     /// Recomputes a hypothesis confidence from its attached evidence.
     void refresh_hypothesis(HypothesisId id);
 
+    // --- Rules (explicit, auditable generalizations) ------------------------
+    Rule& add(Rule rule);
+    [[nodiscard]] Rule* find(RuleId id);
+    [[nodiscard]] const Rule* find(RuleId id) const;
+    [[nodiscard]] std::vector<RuleId> all_rules() const;
+    [[nodiscard]] std::size_t rule_count() const noexcept { return rules_.size(); }
+    /// Finds a rule with the same antecedents and consequent, if any.
+    [[nodiscard]] Rule* find_rule(const std::vector<ConceptId>& antecedents,
+                                  ConceptId consequent);
+
     // --- Integrity ----------------------------------------------------------
     [[nodiscard]] std::vector<Contradiction> detect_contradictions() const;
     [[nodiscard]] std::vector<Contradiction> detect_duplicates(double threshold = 0.92) const;
@@ -104,6 +122,12 @@ public:
     /// Iterates concepts matching a predicate. Used by retrieval and similarity.
     void for_each_concept(const std::function<void(const Concept&)>& fn) const;
 
+    /// Zero-copy iteration over every stored entity. Serialization uses these
+    /// instead of all_*() + find() per id: that pattern costs one hash lookup
+    /// per entity, which is fine at 1k concepts and pathological at 200k.
+    void for_each_relation(const std::function<void(const Relation&)>& fn) const;
+    void for_each_rule(const std::function<void(const Rule&)>& fn) const;
+
     void clear();
 
 private:
@@ -112,15 +136,25 @@ private:
     std::uint64_t nextRelationId_{1};
     std::uint64_t nextHypothesisId_{1};
     std::uint64_t nextEvidenceId_{1};
+    std::uint64_t nextRuleId_{1};
 
     std::unordered_map<std::uint64_t, Concept> concepts_;
     std::unordered_map<std::uint64_t, Relation> relations_;
     std::unordered_map<std::uint64_t, Hypothesis> hypotheses_;
     std::unordered_map<std::uint64_t, Evidence> evidence_;
+    std::unordered_map<std::uint64_t, Rule> rules_;
 
     std::unordered_map<std::string, ConceptId> canonicalIndex_;
     std::unordered_map<std::uint64_t, std::vector<RelationId>> outIndex_;
     std::unordered_map<std::uint64_t, std::vector<RelationId>> inIndex_;
+
+    // Inverted token index: token -> concept ids whose canonical contains it.
+    // Ordered (not hashed) so a query token can be resolved as a prefix range
+    // with lower_bound, which is what keeps find_by_name sublinear while still
+    // matching partial tokens like "guard" against "guardian".
+    std::map<std::string, std::vector<std::uint64_t>> tokenIndex_;
+    void index_tokens(const Concept& conceptRef);
+    void unindex_tokens(const Concept& conceptRef);
 };
 
 }  // namespace nexus

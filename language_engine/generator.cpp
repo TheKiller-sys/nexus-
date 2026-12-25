@@ -5,6 +5,36 @@
 
 namespace nexus {
 
+namespace {
+
+/// Adds a Spanish indefinite article agreed by suffix. It is a heuristic: it
+/// covers the common -o/-a endings and leaves proper-looking tokens alone.
+std::string with_article(const std::string& name) {
+    if (name.empty()) return name;
+    // Numerals and very short tokens take no article.
+    const unsigned char first = static_cast<unsigned char>(name.front());
+    if (name.size() <= 2) return name;
+    if (first >= '0' && first <= '9') return name;
+
+    const char last = name.back();
+    std::string art;
+    if (last == 's' && name.size() >= 3) {
+        const char prev = name[name.size() - 2];
+        if (prev == 'a') art = "unas";
+        else if (prev == 'o') art = "unos";
+        else art = "unos";
+    } else if (last == 'a') {
+        art = "una";
+    } else if (last == 'o') {
+        art = "un";
+    } else {
+        art = "un";
+    }
+    return art + " " + name;
+}
+
+}  // namespace
+
 LanguageGenerator::LanguageGenerator(AtomStore& store, Config config)
     : store_(store), config_(std::move(config)) {}
 
@@ -82,6 +112,18 @@ std::string LanguageGenerator::realize(const Thought& thought,
                                        const GenerationOptions& options) const {
     std::ostringstream out;
 
+    // Epistemic status drives the surface form: the system must not present a
+    // guess as a fact, nor claim ignorance when it has evidence.
+    if (thought.epistemic == EpistemicStatus::Unknown) {
+        std::string subject = "eso";
+        if (!thought.concepts.empty()) {
+            const Concept* c = store_.find(thought.concepts.front());
+            if (c && c->name() != "cosa") subject = c->name();
+        }
+        if (subject == "eso") return "No tengo conocimiento suficiente para responder a eso.";
+        return "No sé qué es " + subject + ".";
+    }
+
     if (thought.inferences.empty() && thought.verdicts.empty()) {
         out << "No tengo conocimiento suficiente para responder a eso.";
         if (!thought.concepts.empty()) {
@@ -91,6 +133,12 @@ std::string LanguageGenerator::realize(const Thought& thought,
         return out.str();
     }
 
+    // Known facts are stated plainly; inferred ones carry the hedge.
+    if (thought.epistemic == EpistemicStatus::Known && !thought.content.empty()) {
+        return thought.content;
+    }
+
+
     // Main conclusion.
     if (!thought.inferences.empty()) {
         const auto& top = thought.inferences.front();
@@ -99,7 +147,15 @@ std::string LanguageGenerator::realize(const Thought& thought,
         if (options.expressUncertainty) {
             out << hedge(thought.confidence, options.register_ == "formal") << " ";
         }
-        out << (conclusion ? conclusion->name() : "eso");
+        // Natural realization: a bare noun after a hedge reads as a telegram
+        // ("creo que perro"). Add the copula and a heuristically agreed article
+        // so the sentence is grammatical Spanish.
+        const std::string subject = conclusion ? conclusion->name() : "eso";
+        if (conclusion) {
+            out << "es " << with_article(subject);
+        } else {
+            out << subject;
+        }
 
         if (!options.concise && !top.explanation.empty()) {
             out << ", porque " << top.explanation;

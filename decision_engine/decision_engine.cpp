@@ -36,21 +36,77 @@ Alternative DecisionEngine::from_hypothesis(HypothesisId id) const {
 }
 
 void DecisionEngine::score(Alternative& alt) const {
-    // Confidence: how much support relative to total evidence mass.
+    // Confidence: derived from evidence when the caller supplied support and
+    // opposition; otherwise the caller's own confidence is kept. Overwriting a
+    // confidence the caller set explicitly would silently discard information
+    // the engine never had access to.
     const double support = static_cast<double>(alt.supporting.size());
     const double opposition = static_cast<double>(alt.opposing.size());
-    alt.confidence = (support + 1.0) / (support + opposition + 2.0);
+    if (support + opposition > 0.0) {
+        alt.confidence = (support + 1.0) / (support + opposition + 2.0);
+    }
 
     // Cost: number of concepts that would have to be revised.
     alt.cost = std::clamp(opposition / (support + opposition + 1.0), 0.0, 1.0);
 }
 
 double DecisionEngine::utility(const Alternative& alt) const {
-    // Utility = expected value, penalized by risk (weighted by risk aversion)
-    // and cost, boosted by confidence.
-    const double riskPenalty = alt.risk * riskAversion_;
-    const double costPenalty = alt.cost * 0.3;
-    return alt.expectedValue * alt.confidence - riskPenalty - costPenalty;
+    // Utility = weighted expected value, penalized by risk, cost and impact.
+    // The weights come from the active profile, so the same alternatives can
+    // yield different decisions for different problem shapes — and the
+    // rationale says which profile was used.
+    const double riskPenalty = alt.risk * weightRisk_;
+    const double costPenalty = alt.cost * weightCost_;
+    const double impactPenalty = alt.impact * weightImpact_;
+    return alt.expectedValue * alt.confidence * weightConfidence_ - riskPenalty -
+           costPenalty - impactPenalty;
+}
+
+void DecisionEngine::adapt_criteria(ProblemShape shape) {
+    // Each profile is an explicit, inspectable weighting. The point is not that
+    // NEXUS has better taste than a language model, but that its taste is
+    // readable and can be argued with.
+    switch (shape) {
+        case ProblemShape::Classification:
+            profile_ = "clasificación: prioriza confianza";
+            weightConfidence_ = 1.4;
+            weightRisk_ = 0.6;
+            weightCost_ = 0.3;
+            weightImpact_ = 0.2;
+            break;
+        case ProblemShape::Prediction:
+            profile_ = "predicción: prioriza riesgo";
+            weightConfidence_ = 1.0;
+            weightRisk_ = 1.5;
+            weightCost_ = 0.2;
+            weightImpact_ = 0.4;
+            break;
+        case ProblemShape::Discovery:
+            // Discovery is about surfacing promising options, so risk and cost
+            // weigh little and expected value dominates. A bold-but-risky idea
+            // should win over a safe-but-modest one.
+            profile_ = "descubrimiento: prioriza novedad sobre coste";
+            weightConfidence_ = 0.7;
+            weightRisk_ = 0.2;
+            weightCost_ = 0.1;
+            weightImpact_ = 0.1;
+            break;
+        case ProblemShape::Explanation:
+            profile_ = "explicación: prioriza cobertura causal";
+            weightConfidence_ = 1.1;
+            weightRisk_ = 0.5;
+            weightCost_ = 0.4;
+            weightImpact_ = 0.3;
+            break;
+        default:
+            profile_ = "equilibrado";
+            weightConfidence_ = 1.0;
+            weightRisk_ = riskAversion_;
+            weightCost_ = 0.3;
+            weightImpact_ = 0.3;
+            break;
+    }
+    log_debug("decision_engine", "perfil adaptado: " + profile_);
 }
 
 Decision DecisionEngine::decide(const std::vector<Alternative>& alternatives) {
@@ -91,6 +147,7 @@ Decision DecisionEngine::decide(const std::vector<Alternative>& alternatives) {
     std::ostringstream why;
     why << "elegida '" << decision.chosen.label << "' con utilidad "
         << static_cast<int>(bestUtility * 100) << "/100";
+    why << " [perfil: " << profile_ << "]";
     if (secondBest > -1e8) {
         why << ", margen " << static_cast<int>(margin * 100) << " puntos sobre la siguiente";
     }

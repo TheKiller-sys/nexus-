@@ -57,6 +57,13 @@ public:
     [[nodiscard]] const std::string& canonical() const noexcept { return canonical_; }
     void set_canonical(std::string canonical) { canonical_ = std::move(canonical); }
 
+    /// Optional sense discriminator for polysemous words. Empty means "single
+    /// sense"; "banco#financiero" and "banco#asiento" are distinct concepts
+    /// that share the same canonical form.
+    [[nodiscard]] const std::string& sense_id() const noexcept { return sense_id_; }
+    void set_sense_id(std::string s) { sense_id_ = std::move(s); }
+    [[nodiscard]] bool has_sense() const noexcept { return !sense_id_.empty(); }
+
     [[nodiscard]] ConceptKind kind() const noexcept { return kind_; }
     void set_kind(ConceptKind kind) noexcept { kind_ = kind; }
 
@@ -94,6 +101,7 @@ private:
     ConceptId id_;
     std::string name_;
     std::string canonical_;
+    std::string sense_id_;
     ConceptKind kind_{ConceptKind::Entity};
     std::string description_;
     Confidence confidence_;

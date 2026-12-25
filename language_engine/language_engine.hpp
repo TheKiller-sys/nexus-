@@ -55,6 +55,27 @@ public:
 
     [[nodiscard]] const GenerationOptions& options() const noexcept { return options_; }
 
+    /// Persistable slice of the conversational state. The full Turn carries a
+    /// SemanticFrame and a Thought, which are large and derived; keeping them
+    /// would bloat the state file and couple persistence to internal structs.
+    /// What actually needs to survive a restart is the focus set (so pronouns
+    /// still resolve) and a short tail of the dialogue for context.
+    struct Snapshot {
+        struct Line {
+            std::string input;
+            std::string output;
+            std::int64_t timestampMs{0};
+        };
+        std::vector<ConceptId> focus;
+        std::vector<Line> tail;
+        double registerLevel{0.5};
+    };
+
+    [[nodiscard]] Snapshot snapshot() const;
+    /// `remap` translates focus ids from the pre-save store to the reloaded one.
+    void restore(const Snapshot& snap,
+                 const std::unordered_map<std::uint64_t, std::uint64_t>& remap = {});
+
 private:
     AtomStore& store_;
     SemanticEngine& semantic_;
